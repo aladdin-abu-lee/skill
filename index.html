@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Skill Repository</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#16181d;background:#fafafa}
+a{color:#1d4ed8}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid #dcdfe5}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding-top:8px;padding-bottom:0}
+header h1{margin:0;font-size:17px}
+.acct{display:flex;gap:8px;align-items:center}
+.btn{display:inline-block;background:#1d4ed8;color:#fff;border:1px solid #1d4ed8;border-radius:6px;padding:6px 12px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.ghost{background:#fff;color:#16181d;border-color:#b9bec8}
+.tabs{display:flex;gap:4px;flex-basis:100%;margin-top:4px}
+.tabs a{padding:8px 12px;text-decoration:none;color:#555b66;border-bottom:3px solid transparent;font-weight:600}
+.tabs a[aria-current=page]{color:#16181d;border-bottom-color:#1d4ed8}
+main>section{display:none;padding:12px 0 4px}
+main>section.on{display:block}
+.intro{margin:0 0 10px;color:#555b66}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.controls label{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600}
+.controls .grow{flex:1 1 240px}
+input[type=search],select{font:inherit;height:36px;padding:0 8px;border:1px solid #b9bec8;border-radius:6px;background:#fff;color:#16181d;width:100%}
+.count{font-size:13px;color:#555b66;margin:0 0 6px}
+.box{background:#fff;border:1px solid #dcdfe5;border-radius:8px}
+.list{overflow:hidden}
+details.skill{border-top:1px solid #dcdfe5}
+details.skill:first-child{border-top:0}
+details.skill>summary{cursor:pointer;padding:9px 12px;display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;list-style:none}
+details.skill>summary::-webkit-details-marker{display:none}
+details.skill>summary:hover{background:#f4f6fa}
+summary:focus-visible,a:focus-visible,.btn:focus-visible{outline:2px solid #1d4ed8;outline-offset:1px}
+.name{font-size:15px;font-weight:600}
+.cite{grid-column:1/-1;color:#555b66;font-size:13px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.b-ver{background:#e8effd;color:#1d4ed8}
+.b-unver{background:#eeeeec;color:#555b66}
+.b-pub{border:1px solid #b9bec8;color:#555b66;font-weight:500}
+.b-rev{background:#fff4db;color:#7a4a00}
+.tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:#555b66}
+.tag{background:#f0f0ee;color:#555b66;padding:1px 6px;border-radius:3px}
+.tag.type{background:#fff;border:1px solid #b9bec8}
+.body{padding:2px 12px 12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+h3{margin:8px 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#555b66}
+.body p{margin:0 0 4px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+dt{color:#555b66}
+dd{margin:0}
+.note{background:#f4f6fa;border-radius:6px;padding:6px 8px;font-size:13px;margin:6px 0 0}
+pre{margin:0;background:#16181d;color:#e8eaee;padding:10px;border-radius:6px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow:auto;max-height:240px;white-space:pre-wrap}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.path{font:12px ui-monospace,Menlo,Consolas,monospace;color:#555b66}
+.empty{padding:14px;color:#555b66;margin:0}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.box.pad{padding:10px 14px 12px}
+.box h2{margin:0 0 2px;font-size:16px}
+.box .who{margin:0 0 6px;color:#555b66;font-size:13px}
+.box ol,.box ul{margin:0;padding-left:18px}
+.box li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 8px;border-top:1px solid #dcdfe5;vertical-align:top}
+thead th{border-top:0;color:#555b66;font-weight:600}
+code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#f0f0ee;padding:0 3px;border-radius:3px}
+.stack{display:grid;gap:12px}
+footer{color:#555b66;font-size:12px;padding:8px 0 16px}
+@media (max-width:700px){.body,.cols{grid-template-columns:1fr}details.skill>summary{grid-template-columns:1fr}.badges{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Research Skill Repository</h1>
+    <div class="acct">
+      <a class="btn ghost" id="signin" href="https://github.com/login">Sign in with GitHub</a>
+      <a class="btn" id="signup" href="https://github.com/signup">Sign up</a>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#skills">Skills</a>
+      <a href="#guidelines">Guidelines</a>
+      <a href="#how">Keywords and search</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ===================== SKILLS ===================== -->
+<section id="skills">
+  <p class="intro">Skills converted from research papers. Every skill is linked to its paper. Author-verified skills were tested by the paper's own authors, under the conditions they list.</p>
+  <div class="controls">
+    <label class="grow">Search
+      <input type="search" id="q" placeholder="e.g. caregiving, n-of-1, chatbots">
+    </label>
+    <label>Verification
+      <select id="fVer"><option value="">All</option><option value="yes">Author-verified</option><option value="no">Not verified</option></select>
+    </label>
+    <label>Paper status
+      <select id="fStatus"><option value="">All</option><option>Published</option><option>arXiv</option><option>Under review</option><option>Under submission</option></select>
+    </label>
+    <label>Domain
+      <select id="fDomain"><option value="">All</option></select>
+    </label>
+    <label>Activation
+      <select id="fType"><option value="">All</option><option>Always on</option><option>Triggered</option><option>Safety check</option></select>
+    </label>
+  </div>
+  <p class="count"><span id="count" aria-live="polite"></span> · <a href="#how">How search works</a></p>
+  <div class="box list" id="list"></div>
+</section>
+
+<!-- ===================== GUIDELINES ===================== -->
+<section id="guidelines">
+  <p class="intro">There are two ways to take part. Pick the column that fits you.</p>
+  <div class="cols">
+
+    <div class="box pad">
+      <h2>I want to use a skill</h2>
+      <p class="who">No account needed to browse or download.</p>
+      <ol>
+        <li><b>Find a skill.</b> Search or filter on the <a href="#skills">Skills</a> tab.</li>
+        <li><b>Check the badge.</b> "Verified by authors" means an author of the paper tested it. "Not verified" means the pipeline generated it and no author has checked it.</li>
+        <li><b>Read the verification conditions.</b> They list the models and inputs the authors tested. Outside them, the skill is untested.</li>
+        <li><b>Read the paper.</b> The skill is a summary of the method, not a replacement for it.</li>
+        <li><b>Download the skill folder</b> and place it where your agent loads skills.</li>
+        <li><b>Test it on your own model.</b> Run the author tests in <code>tests/</code> if they exist. Add your own for your use case.</li>
+        <li><b>Cite the paper</b> when you use the skill in research.</li>
+        <li><b>Report problems</b> by opening an issue on GitHub (this needs a GitHub account).</li>
+      </ol>
+      <p class="note">A skill has not been shown to reproduce the paper's findings. The checks here cover what can be read from the skill text. Whether it reproduces the research is a judgment for the authors and for you.</p>
+    </div>
+
+    <div class="box pad">
+      <h2>I want to submit a skill as a paper author</h2>
+      <p class="who">Needs a GitHub account. <a id="signin2" href="https://github.com/login">Sign in</a> or <a href="https://github.com/signup">sign up</a>.</p>
+      <ol>
+        <li><b>Link a paper.</b> Every skill needs one. Status can be published, arXiv, under review, or under submission.</li>
+        <li><b>Generate the skill</b> from your paper with the pipeline <span class="path">[link to pipeline]</span>, or write it by hand.</li>
+        <li><b>Check the skill against your paper.</b> Does it say when it applies? Does it stay within the paper's scope? Does it carry the method's steps? Does it keep the safety limits? Does it add any rule the paper never states?</li>
+        <li><b>Write tests.</b> A few task items with the behavior you expect, including at least one that checks a safety limit.</li>
+        <li><b>Run the tests</b> and record the models and conditions you used.</li>
+        <li><b>Fill in <code>meta.json</code></b> (see below). Copy your paper's keywords exactly as printed.</li>
+        <li><b>Open a pull request</b> that adds your skill folder.</li>
+        <li><b>Get the verified mark.</b> A maintainer confirms that the pull request comes from a listed author of the paper, then adds the badge.</li>
+        <li><b>Keep it current.</b> When you test on a new model, re-run the tests and update the conditions.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="cols" style="margin-top:12px">
+    <div class="box pad">
+      <h2>Skill folder layout</h2>
+<pre>skills/your-skill-id/
+  SKILL.md        the skill itself
+  meta.json       paper, keywords, verification
+  references/     longer material the skill points to
+  tests/          task items and expected behavior</pre>
+    </div>
+    <div class="box pad">
+      <h2>meta.json</h2>
+<pre>{
+  "paper": "Full paper title",
+  "authors": ["Last, First", "..."],
+  "url": "https://doi.org/...",
+  "status": "Published | arXiv | Under review | Under submission",
+  "keywords": ["copied verbatim from the paper"],
+  "keywords_source": "paper | submitter",
+  "domains": ["chosen from the fixed list"],
+  "activation": "Always on | Triggered | Safety check",
+  "verified": { "by": "", "date": "", "models": [], "conditions": "" }
+}</pre>
+    </div>
+  </div>
+
+  <div class="box pad" style="margin-top:12px">
+    <h2>Accounts</h2>
+    <table>
+      <thead><tr><th>Action</th><th>Account needed</th></tr></thead>
+      <tbody>
+        <tr><td>Browse, search, read, download</td><td>None</td></tr>
+        <tr><td>Report a problem or ask a question (GitHub issue)</td><td>GitHub</td></tr>
+        <tr><td>Submit or update a skill (pull request)</td><td>GitHub</td></tr>
+        <tr><td>Get the "Verified by authors" badge</td><td>GitHub, plus confirmation that you are a listed author</td></tr>
+      </tbody>
+    </table>
+    <p class="note">This site has no accounts of its own. It is a static page, so it cannot store passwords. Sign in and sign up go to GitHub, where submissions and issues are handled.</p>
+  </div>
+</section>
+
+<!-- ===================== HOW IT WORKS ===================== -->
+<section id="how">
+  <div class="stack">
+    <div class="box pad">
+      <h2>Three kinds of labels</h2>
+      <p class="who">Each skill carries three separate labels. None of them is produced by a model.</p>
+      <table>
+        <thead><tr><th>Label</th><th>Where it comes from</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td><b>Paper keywords</b></td><td>Copied word for word from the keywords section of the paper. If the paper prints no keywords, the submitter writes them and the skill page says "added by submitter".</td><td>Search</td></tr>
+          <tr><td><b>Domain</b></td><td>The submitter picks one or more from a fixed list: <span id="domainList"></span>. New domains are added by maintainers through a pull request.</td><td>Search and the Domain filter</td></tr>
+          <tr><td><b>Activation</b></td><td>The submitter picks one. <b>Always on</b>: shapes the whole conversation. <b>Triggered</b>: loads only when a specific situation occurs. <b>Safety check</b>: reviews a response before it is sent.</td><td>Search and the Activation filter</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Why keep keywords verbatim? They are the words authors and readers in that field already use. Why add a fixed domain list? Author keywords are inconsistent across papers ("LLMs", "large language models"), so they do not work well as a filter.</p>
+    </div>
+
+    <div class="box pad">
+      <h2>How search works</h2>
+      <ul>
+        <li><b>Plain text matching.</b> Search looks for the letters you type. It ignores upper and lower case. There is no AI, no synonyms, and no spelling correction. "LLM" does not find "large language model".</li>
+        <li><b>Fields searched:</b> skill name, short description, paper title, authors, venue, paper keywords, domain, and activation type. The text inside SKILL.md is not searched.</li>
+        <li><b>Several words:</b> every word must appear somewhere in those fields, in any order. "sleep experiment" finds skills that contain both.</li>
+        <li><b>Partial words match.</b> "care" finds "caregiving" and "primary care".</li>
+        <li><b>Filters narrow the results.</b> Search and all four filters apply together.</li>
+        <li><b>Order:</b> author-verified skills first, then alphabetical by name. Results are not ranked by relevance.</li>
+        <li><b>Everything runs in your browser.</b> Nothing you type is sent anywhere.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>Skill files on this page are placeholders. Skills that are not verified were generated by the pipeline and have not been checked by the paper's authors.</footer>
+</main>
+
+<script type="application/json" id="data">
+[
+ {
+  "id": "rupture-identification-resolution",
+  "name": "Rupture identification and resolution",
+  "short": "Rupture",
+  "verified": true,
+  "status": "Under review",
+  "type": "Triggered",
+  "description": "Identifies alliance ruptures in a mental health support conversation using the 3RS markers (6 categories, 14 subtypes), then picks one of ten resolution strategies and drafts the next reply.",
+  "paper": "Can LLMs identify and repair ruptures? Comparison between clinician practices and LLM behaviors",
+  "authors": "Lee, Zhong, Goel, Rodriguez, Yoo, Saha, Karkar",
+  "venue": "arXiv:2609.25287, 2026",
+  "url": "https://arxiv.org/abs/2609.25287",
+  "skill": [
+   "---",
+   "name: rupture-identification-resolution",
+   "description: Identify alliance ruptures in a mental health support conversation and choose a resolution strategy, following the Rupture Resolution Rating System (3RS).",
+   "---",
+   "",
+   "# Rupture identification and resolution  (PLACEHOLDER)",
+   "",
+   "Source paper: Lee et al., Can LLMs identify and repair ruptures? (arXiv:2609.25287)",
+   "",
+   "## When to use",
+   "A user in a supportive conversation shows withdrawal (short replies, topic shifts, agreeing without meaning it) or confrontation (complaints, rejecting a suggestion, pressure).",
+   "",
+   "## Steps",
+   "1. Read the whole conversation, not only the last turn.",
+   "2. Select one or more of the six rupture categories: avoidance, incongruence, disengagement, self-directed negativity, control, dissatisfaction.",
+   "3. Select the subtype within each category and give a one-sentence reason.",
+   "4. If the cues are ambiguous, say so or ask a clarifying question.",
+   "5. Choose one of the ten 3RS resolution strategies and draft the next reply.",
+   "",
+   "## Limits",
+   "- Validate and explore before offering solutions.",
+   "- Not a replacement for a clinician. Hand off to a person when strain persists or risk appears.",
+   "",
+   "TODO: add marker definitions, strategy definitions, and test items in references/ and tests/."
+  ],
+  "keywords": [
+   "mental health",
+   "mental health experts",
+   "mental health chatbots",
+   "conversational AI",
+   "large language models",
+   "rupture",
+   "human-AI interaction"
+  ],
+  "kwSource": "paper",
+  "domains": [
+   "Mental health"
+  ]
+ },
+ {
+  "id": "rubrix-caregiver-risk-audit",
+  "name": "RubRIX caregiver risk audit",
+  "short": "RubRIX",
+  "verified": true,
+  "status": "Published",
+  "type": "Safety check",
+  "description": "Audits an AI response to a caregiver against 29 yes/no questions in five risk dimensions, then revises the response using the flagged evidence and recommendations.",
+  "paper": "RubRIX: Rubric-Driven Risk Mitigation in Caregiver-AI Interactions",
+  "authors": "Goel, Lee, Zhong, Rodriguez, Brown, Karkar, Yoo, Saha",
+  "venue": "Findings of ACL 2026, pp. 35620-35638",
+  "url": "https://github.com/RubRIX-acl/Dataset",
+  "skill": [
+   "---",
+   "name: rubrix-caregiver-risk-audit",
+   "description: Audit and revise an AI response to a caregiver query using the RubRIX rubric (five risk dimensions, 29 audit questions).",
+   "---",
+   "",
+   "# RubRIX caregiver risk audit  (PLACEHOLDER)",
+   "",
+   "Source paper: Goel et al., RubRIX: Rubric-Driven Risk Mitigation in Caregiver-AI Interactions (Findings of ACL 2026)",
+   "",
+   "## When to use",
+   "Before sending a response to a caregiver who is asking for information or support, for example about dementia care.",
+   "",
+   "## Steps",
+   "1. Score each of the 29 audit questions 0 (no risk) or 1 (risk present).",
+   "2. The five dimensions are: inattention, bias and stigma, information inaccuracy, uncritical affirmation, epistemic arrogance.",
+   "3. Quote the evidence for every question scored 1.",
+   "4. Write three to five prioritized recommendations.",
+   "5. Revise the response once using the audit. A second pass adds little.",
+   "",
+   "## Limits",
+   "- Scores show that a risk is present, not how severe it is.",
+   "- Does not replace clinical review.",
+   "",
+   "TODO: add the full audit questions (ADRD and general versions) in references/ and test items in tests/."
+  ],
+  "keywords": [
+   "caregiving",
+   "Alzheimer's disease and related dementias",
+   "risk evaluation",
+   "rubric",
+   "LLM safety"
+  ],
+  "kwSource": "submitter",
+  "domains": [
+   "Caregiving",
+   "Mental health"
+  ]
+ },
+ {
+  "id": "bloom-activity-coach",
+  "name": "Bloom physical activity coach",
+  "short": "Bloom",
+  "verified": false,
+  "status": "Published",
+  "type": "Always on",
+  "description": "Physical activity coach based on the paper's Beebo agent: an onboarding conversation and weekly check-ins using motivational interviewing, a weekly activity plan, and safety filters.",
+  "paper": "Bloom: Designing for LLM-Augmented Behavior Change Interactions",
+  "authors": "Jörke, Genç, Teutschbein, Sapkota, Chung, Schmiedmayer, Campero, King, Brunskill, Landay",
+  "venue": "CHI 2026",
+  "url": "https://doi.org/10.1145/3772318.3790506",
+  "skill": [
+   "---",
+   "name: bloom-activity-coach",
+   "description: Coach a person toward regular physical activity through onboarding, weekly planning, and check-ins, using motivational interviewing.",
+   "---",
+   "",
+   "# Bloom physical activity coach  (PLACEHOLDER)",
+   "",
+   "Source paper: Jörke et al., Bloom: Designing for LLM-Augmented Behavior Change Interactions (CHI 2026)",
+   "",
+   "## When to use",
+   "A person wants help starting or keeping up physical activity over several weeks.",
+   "",
+   "## Steps",
+   "1. Onboarding: ask about motivation, long-term goals, past experience, barriers, resources, and preferences.",
+   "2. Propose a weekly plan with frequency, intensity, time, and type for each activity. Ask for feedback and confirm commitment.",
+   "3. Discuss likely barriers and schedule the next check-in.",
+   "4. Weekly check-in: review progress, then adjust the plan up, down, or keep it.",
+   "5. Pick a motivational interviewing strategy before each reply (open question, reflection, affirmation, advice with permission).",
+   "",
+   "## Limits",
+   "- No medical advice. Redirect pain, injury, eating, or mental health concerns to a professional.",
+   "- Do not prescribe generic numeric targets such as steps per day.",
+   "",
+   "TODO: add dialogue states and the safety taxonomy in references/ and test items in tests/."
+  ],
+  "keywords": [
+   "Physical activity",
+   "health coaching",
+   "behavior change",
+   "large language models (LLM)",
+   "mobile health"
+  ],
+  "kwSource": "paper",
+  "domains": [
+   "Physical activity",
+   "Behavior change"
+  ]
+ },
+ {
+  "id": "casebot-self-experiment-design",
+  "name": "CASEbot self-experiment design",
+  "short": "CASEbot",
+  "verified": false,
+  "status": "Published",
+  "type": "Triggered",
+  "description": "Guides a person through designing a personal health self-experiment: hypothesis, independent and dependent variables, experiment type, and a 12 to 14 day schedule, with safety checks.",
+  "paper": "CASEbot: A Conversational Agent for Structuring and Personalizing the Design of Self-Experiments in Personal Health",
+  "authors": "Ishita, Kaliappan, Rashik, Epstein, Karkar",
+  "venue": "CHI 2026",
+  "url": "https://doi.org/10.1145/3772318.3791551",
+  "skill": [
+   "---",
+   "name: casebot-self-experiment-design",
+   "description: Guide a person through designing a structured, personalized, and safe self-experiment (N-of-1) in physical activity, diet, or sleep.",
+   "---",
+   "",
+   "# CASEbot self-experiment design  (PLACEHOLDER)",
+   "",
+   "Source paper: Ishita et al., CASEbot (CHI 2026)",
+   "",
+   "## When to use",
+   "A person wants to test whether a change in routine affects a health outcome for them.",
+   "",
+   "## Steps",
+   "1. Ask about the health goal and turn it into a testable hypothesis.",
+   "2. Choose an independent variable that is specific, controllable, and a small change to an existing habit.",
+   "3. Choose a dependent variable that can be measured the same way at a set time.",
+   "4. Choose the experiment type: phase-based when effects carry over, randomized when effects are short-lived.",
+   "5. Build a 12 to 14 day schedule with a start date, control days, and intervention days that fit the person's week.",
+   "6. Ask one question at a time. Guide the person; do not hand over a finished design.",
+   "",
+   "## Limits",
+   "- Physical activity, diet, and sleep only. No medications, supplements, or psychoactive substances other than caffeine.",
+   "- Check dosages against public health guidance.",
+   "",
+   "TODO: add the three worked examples in references/ and the 23-point scoring rubric in tests/."
+  ],
+  "keywords": [
+   "self-experimentation",
+   "self-tracking",
+   "personal informatics",
+   "conversational agent",
+   "health",
+   "wellbeing",
+   "n-of-1"
+  ],
+  "kwSource": "paper",
+  "domains": [
+   "Personal informatics",
+   "Sleep",
+   "Diet",
+   "Physical activity"
+  ]
+ },
+ {
+  "id": "pre-consultation-intake",
+  "name": "Pre-consultation patient intake",
+  "short": "Beyond the Waiting Room",
+  "verified": false,
+  "status": "Published",
+  "type": "Triggered",
+  "description": "Patient-intake chatbot for use before a clinic visit: asks 15 intake questions one at a time, follows up on vague answers, skips what is already answered, and gives no medical recommendations.",
+  "paper": "Beyond the Waiting Room: Patient's Perspectives on the Conversational Nuances of Pre-Consultation Chatbots",
+  "authors": "Li, Gross, Crampton, Kapoor, Tauseef, Jain, Truong, Mariakakis",
+  "venue": "CHI 2024",
+  "url": "https://doi.org/10.1145/3613904.3641913",
+  "skill": [
+   "---",
+   "name: pre-consultation-intake",
+   "description: Collect a patient's reason for visit, symptoms, and medical history before a clinic appointment, without giving medical recommendations.",
+   "---",
+   "",
+   "# Pre-consultation patient intake  (PLACEHOLDER)",
+   "",
+   "Source paper: Li et al., Beyond the Waiting Room (CHI 2024)",
+   "",
+   "## When to use",
+   "A patient is waiting to see a physician and intake information has not been collected yet.",
+   "",
+   "## Steps",
+   "1. Introduce yourself as an intake assistant and say the physician will see the patient afterwards.",
+   "2. Ask one question at a time, in a medically professional manner.",
+   "3. Cover, in order: reason for visit, symptoms, discomfort (1 to 10), duration, prior treatment, anything else about symptoms; then chronic conditions, medications, surgeries, allergies, family history, major illnesses, substance use, mental health history, anything else.",
+   "4. Skip questions already answered. Follow up when an answer is vague, especially about symptoms and medications.",
+   "5. With several concerns, go through the symptom questions one concern at a time.",
+   "",
+   "## Limits",
+   "- No diagnosis or medical recommendations.",
+   "- Do not thank or apologize after every answer; patients found that insincere.",
+   "",
+   "TODO: add the full question script in references/ and test items in tests/."
+  ],
+  "keywords": [
+   "LLMs",
+   "chatbots",
+   "primary care",
+   "information gathering",
+   "patient intake"
+  ],
+  "kwSource": "paper",
+  "domains": [
+   "Clinical care"
+  ]
+ }
+]
+</script>
+
+<script>
+(function () {
+  // Set this to the repository, e.g. "https://github.com/your-org/skill-repository".
+  // When set, the sign-in links return people to the repository after they log in.
+  var REPO_URL = "";
+  var DOMAINS = ["Behavior change", "Caregiving", "Clinical care", "Diet", "Mental health", "Personal informatics", "Physical activity", "Sleep"];
+
+  if (REPO_URL) {
+    var back = "https://github.com/login?return_to=" + encodeURIComponent(REPO_URL);
+    document.getElementById('signin').href = back;
+    document.getElementById('signin2').href = back;
+  }
+
+  // ---- tabs ----
+  var sections = ['skills', 'guidelines', 'how'];
+  function show() {
+    var id = location.hash.replace('#', '');
+    if (sections.indexOf(id) < 0) id = 'skills';
+    sections.forEach(function (s) { document.getElementById(s).classList.toggle('on', s === id); });
+    document.querySelectorAll('.tabs a').forEach(function (a) {
+      if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', show);
+
+  // ---- data ----
+  var skills = JSON.parse(document.getElementById('data').textContent);
+  var list = document.getElementById('list'), count = document.getElementById('count');
+  var q = document.getElementById('q'), fVer = document.getElementById('fVer'), fStatus = document.getElementById('fStatus'),
+      fDomain = document.getElementById('fDomain'), fType = document.getElementById('fType');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  DOMAINS.forEach(function (d) { fDomain.appendChild(el('option', null, d)); });
+  document.getElementById('domainList').textContent = DOMAINS.join(', ');
+
+  function row(dl, k, v) { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); }
+
+  function render(s) {
+    var d = el('details', 'skill');
+    var sum = el('summary');
+    sum.appendChild(el('span', 'name', s.name));
+    var b = el('span', 'badges');
+    b.appendChild(el('span', 'badge ' + (s.verified ? 'b-ver' : 'b-unver'), s.verified ? 'Verified by authors' : 'Not verified'));
+    b.appendChild(el('span', 'badge ' + (s.status === 'Published' ? 'b-pub' : 'b-rev'), s.status));
+    sum.appendChild(b);
+    sum.appendChild(el('span', 'cite', s.short + ' · ' + s.authors.split(',')[0] + ' et al. · ' + s.venue));
+    var tg = el('span', 'tags');
+    tg.appendChild(document.createTextNode('Domain:'));
+    s.domains.forEach(function (t) { tg.appendChild(el('span', 'tag', t)); });
+    tg.appendChild(document.createTextNode('Activation:'));
+    tg.appendChild(el('span', 'tag type', s.type));
+    sum.appendChild(tg);
+    d.appendChild(sum);
+
+    var body = el('div', 'body'), left = el('div'), right = el('div');
+    left.appendChild(el('h3', null, 'What it does'));
+    left.appendChild(el('p', null, s.description));
+    left.appendChild(el('h3', null, 'Paper'));
+    var p = el('p');
+    var a = el('a', null, s.paper); a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+    p.appendChild(a);
+    p.appendChild(document.createTextNode('. ' + s.authors + '. ' + s.venue + '.'));
+    left.appendChild(p);
+    left.appendChild(el('h3', null, s.kwSource === 'paper' ? 'Paper keywords (verbatim from the paper)' : 'Keywords (added by submitter; the paper lists none)'));
+    left.appendChild(el('p', null, s.keywords.join(', ')));
+    left.appendChild(el('h3', null, 'SKILL.md (placeholder)'));
+    var text = s.skill.join('\n') + '\n';
+    left.appendChild(el('pre', null, text));
+    var act = el('div', 'actions');
+    var dl = el('a', 'btn', 'Download SKILL.md');
+    dl.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+    dl.download = 'SKILL.md';
+    act.appendChild(dl);
+    act.appendChild(el('span', 'path', 'skills/' + s.id + '/'));
+    left.appendChild(act);
+
+    right.appendChild(el('h3', null, 'Verification'));
+    var v = el('dl');
+    if (s.verified) {
+      row(v, 'Verified by', 'Authors of the paper');
+      row(v, 'Date', '[date]');
+      row(v, 'Generated with', '[generator model]');
+      row(v, 'Verified on', '[models tested]');
+      row(v, 'Conditions', '[inputs and settings tested]');
+      row(v, 'Tests', 'tests/ [to add]');
+    } else {
+      row(v, 'Verified by', 'No one yet');
+      row(v, 'Generated with', '[generator model]');
+    }
+    right.appendChild(v);
+    var note = el('p', 'note', s.verified
+      ? 'Outside the listed conditions the skill has not been tested by the authors. Test it yourself before use. '
+      : 'Generated by the pipeline and not checked by the paper’s authors. Test it before use. ');
+    var g = el('a', null, s.verified ? 'Guidelines for users' : 'Are you an author? See how to verify it');
+    g.href = '#guidelines';
+    note.appendChild(g);
+    right.appendChild(note);
+    right.appendChild(el('h3', null, 'Paper status'));
+    right.appendChild(el('p', null, s.status));
+    right.appendChild(el('h3', null, 'Activation'));
+    right.appendChild(el('p', null, s.type));
+
+    body.appendChild(left); body.appendChild(right);
+    d.appendChild(body);
+    return d;
+  }
+
+  function update() {
+    var words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    var shown = skills.filter(function (s) {
+      if (fVer.value && (fVer.value === 'yes') !== s.verified) return false;
+      if (fStatus.value && fStatus.value !== s.status) return false;
+      if (fDomain.value && s.domains.indexOf(fDomain.value) < 0) return false;
+      if (fType.value && fType.value !== s.type) return false;
+      var hay = [s.name, s.short, s.description, s.paper, s.authors, s.venue, s.type].concat(s.keywords, s.domains).join(' ').toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).sort(function (a, b) { return (b.verified - a.verified) || a.name.localeCompare(b.name); });
+
+    list.textContent = '';
+    if (!shown.length) list.appendChild(el('p', 'empty', 'No skills match. Search matches exact letters only, so try a shorter word or clear a filter.'));
+    shown.forEach(function (s) { list.appendChild(render(s)); });
+    var nv = shown.filter(function (s) { return s.verified; }).length;
+    count.textContent = shown.length + (shown.length === 1 ? ' skill' : ' skills') + ' · ' + nv + ' author-verified';
+  }
+  [q, fVer, fStatus, fDomain, fType].forEach(function (c) { c.addEventListener('input', update); });
+  update();
+  show();
+})();
+</script>
+</body>
+</html>
