@@ -3,28 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- If the API is not on *.vercel.app, add its address to connect-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://avatars.githubusercontent.com; connect-src 'self' https://*.vercel.app; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Research Skill Repository</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#16181d;background:#fafafa}
 a{color:#1d4ed8}
+[hidden]{display:none!important}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px}
 header{background:#fff;border-bottom:1px solid #dcdfe5}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding-top:8px;padding-bottom:0}
 header h1{margin:0;font-size:17px}
 .acct{display:flex;gap:8px;align-items:center}
-.btn{display:inline-block;background:#1d4ed8;color:#fff;border:1px solid #1d4ed8;border-radius:6px;padding:6px 12px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:6px;background:#1d4ed8;color:#fff;border:1px solid #1d4ed8;border-radius:6px;padding:6px 12px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
 .btn.ghost{background:#fff;color:#16181d;border-color:#b9bec8}
-.tabs{display:flex;gap:4px;flex-basis:100%;margin-top:4px}
+.btn.small{padding:2px 8px;font-size:12px}
+.btn.danger{background:#fff;color:#a4161a;border-color:#a4161a}
+.btn.linkish{background:none;border:0;color:#1d4ed8;padding:6px 10px;font-weight:500;text-align:left}
+.btn:disabled{opacity:.55;cursor:default}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%;margin-top:4px}
 .tabs a{padding:8px 12px;text-decoration:none;color:#555b66;border-bottom:3px solid transparent;font-weight:600}
 .tabs a[aria-current=page]{color:#16181d;border-bottom-color:#1d4ed8}
+.menu{position:relative}
+.menu>summary{list-style:none}
+.menu>summary::-webkit-details-marker{display:none}
+.avatar{width:20px;height:20px;border-radius:50%}
+.menu-pop{position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #dcdfe5;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;flex-direction:column;min-width:170px;padding:4px 0;z-index:10}
+.menu-pop a{padding:6px 10px;text-decoration:none;color:#16181d}
+.menu-pop a:hover,.menu-pop .linkish:hover{background:#f4f6fa}
+.banner{background:#fff4db;color:#7a4a00;font-size:13px;padding:4px 16px;text-align:center}
 main>section{display:none;padding:12px 0 4px}
 main>section.on{display:block}
 .intro{margin:0 0 10px;color:#555b66}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .controls label{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600}
 .controls .grow{flex:1 1 240px}
-input[type=search],select{font:inherit;height:36px;padding:0 8px;border:1px solid #b9bec8;border-radius:6px;background:#fff;color:#16181d;width:100%}
+input[type=search],input[type=text],input[type=date],select,textarea{font:inherit;padding:6px 8px;border:1px solid #b9bec8;border-radius:6px;background:#fff;color:#16181d;width:100%}
+input[type=search],input[type=text],input[type=date],select{height:36px;padding-top:0;padding-bottom:0}
+textarea{resize:vertical}
+textarea.mono{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace}
 .count{font-size:13px;color:#555b66;margin:0 0 6px}
 .box{background:#fff;border:1px solid #dcdfe5;border-radius:8px}
 .list{overflow:hidden}
@@ -33,18 +52,23 @@ details.skill:first-child{border-top:0}
 details.skill>summary{cursor:pointer;padding:9px 12px;display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;list-style:none}
 details.skill>summary::-webkit-details-marker{display:none}
 details.skill>summary:hover{background:#f4f6fa}
-summary:focus-visible,a:focus-visible,.btn:focus-visible{outline:2px solid #1d4ed8;outline-offset:1px}
+summary:focus-visible,a:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #1d4ed8;outline-offset:1px}
 .name{font-size:15px;font-weight:600}
 .cite{grid-column:1/-1;color:#555b66;font-size:13px}
-.badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
 .badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap}
 .b-ver{background:#e8effd;color:#1d4ed8}
 .b-unver{background:#eeeeec;color:#555b66}
 .b-pub{border:1px solid #b9bec8;color:#555b66;font-weight:500}
 .b-rev{background:#fff4db;color:#7a4a00}
+.st-draft,.st-closed,.st-rejected{background:#eeeeec;color:#555b66}
+.st-submitted,.st-pending{background:#fff4db;color:#7a4a00}
+.st-changes_requested{background:#fde8e8;color:#a4161a}
+.st-merged,.st-approved{background:#e8effd;color:#1d4ed8}
 .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:#555b66}
 .tag{background:#f0f0ee;color:#555b66;padding:1px 6px;border-radius:3px}
 .tag.type{background:#fff;border:1px solid #b9bec8}
+.tag.flag{background:#fff4db;color:#7a4a00;font-weight:600}
 .body{padding:2px 12px 12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
 h3{margin:8px 0 3px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#555b66}
 .body p{margin:0 0 4px}
@@ -53,38 +77,58 @@ dt{color:#555b66}
 dd{margin:0}
 .note{background:#f4f6fa;border-radius:6px;padding:6px 8px;font-size:13px;margin:6px 0 0}
 pre{margin:0;background:#16181d;color:#e8eaee;padding:10px;border-radius:6px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow:auto;max-height:240px;white-space:pre-wrap}
+.prewrap{white-space:pre-wrap;margin:0 0 6px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
 .path{font:12px ui-monospace,Menlo,Consolas,monospace;color:#555b66}
 .empty{padding:14px;color:#555b66;margin:0}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .box.pad{padding:10px 14px 12px}
 .box h2{margin:0 0 2px;font-size:16px}
-.box .who{margin:0 0 6px;color:#555b66;font-size:13px}
+.box .who,.who{margin:0 0 6px;color:#555b66;font-size:13px}
 .box ol,.box ul{margin:0;padding-left:18px}
 .box li{margin:3px 0}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:5px 8px;border-top:1px solid #dcdfe5;vertical-align:top}
 thead th{border-top:0;color:#555b66;font-weight:600}
+td .btn{margin:0 4px 4px 0}
 code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#f0f0ee;padding:0 3px;border-radius:3px}
-.stack{display:grid;gap:12px}
+.stack,#mineBody,#reviewBody,#accountBody,#libraryInfo{display:grid;gap:12px}
+#libraryInfo:not(:empty){margin-bottom:10px}
+.item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #eef0f3}
+.item:first-of-type{border-top:0}
+.field{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;margin:0 0 8px;min-width:0}
+.field .help{font-weight:400;color:#555b66;font-size:12px}
+.field .err{font-weight:600;color:#a4161a;font-size:12px}
+.field .err:empty{display:none}
+fieldset.field{border:1px solid #dcdfe5;border-radius:6px;padding:6px 10px 8px}
+fieldset.field legend{padding:0 4px}
+.check{font-weight:400;display:inline-flex;align-items:center;gap:4px;margin:2px 12px 2px 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.editor h2{margin-bottom:4px}
+.errors:not(:empty){background:#fde8e8;color:#a4161a;border-radius:6px;padding:6px 10px;margin:0 0 8px;font-size:13px}
+.errors p{margin:2px 0}
+.sticky{position:sticky;bottom:0;background:#fff;padding:8px 0 2px;border-top:1px solid #dcdfe5}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#16181d;color:#fff;padding:8px 14px;border-radius:6px;font-size:13px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
 footer{color:#555b66;font-size:12px;padding:8px 0 16px}
-@media (max-width:700px){.body,.cols{grid-template-columns:1fr}details.skill>summary{grid-template-columns:1fr}.badges{justify-content:flex-start}}
+@media (max-width:700px){.body,.cols,.grid2{grid-template-columns:1fr}details.skill>summary{grid-template-columns:1fr}.badges{justify-content:flex-start}}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
     <h1>Research Skill Repository</h1>
-    <div class="acct">
-      <a class="btn ghost" id="signin" href="https://github.com/login">Sign in with GitHub</a>
-      <a class="btn" id="signup" href="https://github.com/signup">Sign up</a>
-    </div>
+    <div class="acct" id="acct"></div>
     <nav class="tabs" aria-label="Sections">
       <a href="#skills">Skills</a>
+      <a href="#library">Library<span id="libCount"></span></a>
+      <a href="#mine">My skills</a>
       <a href="#guidelines">Guidelines</a>
       <a href="#how">Keywords and search</a>
+      <a href="#review" id="tabReview" hidden>Review</a>
     </nav>
   </div>
+  <p class="banner" id="apiDown" hidden>Account features are unavailable right now. Browsing, search, and download still work.</p>
 </header>
 
 <main class="wrap">
@@ -92,25 +136,30 @@ footer{color:#555b66;font-size:12px;padding:8px 0 16px}
 <!-- ===================== SKILLS ===================== -->
 <section id="skills">
   <p class="intro">Skills converted from research papers. Every skill is linked to its paper. Author-verified skills were tested by the paper's own authors, under the conditions they list.</p>
-  <div class="controls">
-    <label class="grow">Search
-      <input type="search" id="q" placeholder="e.g. caregiving, n-of-1, chatbots">
-    </label>
-    <label>Verification
-      <select id="fVer"><option value="">All</option><option value="yes">Author-verified</option><option value="no">Not verified</option></select>
-    </label>
-    <label>Paper status
-      <select id="fStatus"><option value="">All</option><option>Published</option><option>arXiv</option><option>Under review</option><option>Under submission</option></select>
-    </label>
-    <label>Domain
-      <select id="fDomain"><option value="">All</option></select>
-    </label>
-    <label>Activation
-      <select id="fType"><option value="">All</option><option>Always on</option><option>Triggered</option><option>Safety check</option></select>
-    </label>
-  </div>
-  <p class="count"><span id="count" aria-live="polite"></span> · <a href="#how">How search works</a></p>
-  <div class="box list" id="list"></div>
+  <div id="skillsBrowser"></div>
+</section>
+
+<!-- ===================== LIBRARY ===================== -->
+<section id="library">
+  <p class="intro">Skills you saved. Search and filters work the same way as on the Skills tab, and also match your private notes.</p>
+  <div id="libraryInfo"></div>
+  <div id="libraryBrowser"></div>
+</section>
+
+<!-- ===================== MY SKILLS ===================== -->
+<section id="mine">
+  <p class="intro">Submit skills for your papers, track their review, and request the verified badge.</p>
+  <div id="mineBody"></div>
+</section>
+
+<!-- ===================== REVIEW (maintainers) ===================== -->
+<section id="review">
+  <div id="reviewBody"></div>
+</section>
+
+<!-- ===================== ACCOUNT ===================== -->
+<section id="account">
+  <div id="accountBody"></div>
 </section>
 
 <!-- ===================== GUIDELINES ===================== -->
@@ -120,34 +169,36 @@ footer{color:#555b66;font-size:12px;padding:8px 0 16px}
 
     <div class="box pad">
       <h2>I want to use a skill</h2>
-      <p class="who">No account needed to browse or download.</p>
+      <p class="who">No account needed to browse, save on this device, or download.</p>
       <ol>
         <li><b>Find a skill.</b> Search or filter on the <a href="#skills">Skills</a> tab.</li>
         <li><b>Check the badge.</b> "Verified by authors" means an author of the paper tested it. "Not verified" means the pipeline generated it and no author has checked it.</li>
         <li><b>Read the verification conditions.</b> They list the models and inputs the authors tested. Outside them, the skill is untested.</li>
         <li><b>Read the paper.</b> The skill is a summary of the method, not a replacement for it.</li>
+        <li><b>Save it</b> with "☆ Save" to find it later in your <a href="#library">Library</a>. <a href="#mine" data-signin>Sign in</a> to keep your library on every device.</li>
         <li><b>Download the skill folder</b> and place it where your agent loads skills.</li>
         <li><b>Test it on your own model.</b> Run the author tests in <code>tests/</code> if they exist. Add your own for your use case.</li>
         <li><b>Cite the paper</b> when you use the skill in research.</li>
-        <li><b>Report problems</b> by opening an issue on GitHub (this needs a GitHub account).</li>
+        <li><b>Report problems</b> by opening an <a href="#guidelines" data-issues>issue on GitHub</a> (this needs a GitHub account).</li>
       </ol>
       <p class="note">A skill has not been shown to reproduce the paper's findings. The checks here cover what can be read from the skill text. Whether it reproduces the research is a judgment for the authors and for you.</p>
     </div>
 
     <div class="box pad">
       <h2>I want to submit a skill as a paper author</h2>
-      <p class="who">Needs a GitHub account. <a id="signin2" href="https://github.com/login">Sign in</a> or <a href="https://github.com/signup">sign up</a>.</p>
+      <p class="who">Needs a site account. <a href="#mine" data-signin>Sign in with GitHub</a>; the first sign in creates your account.</p>
       <ol>
         <li><b>Link a paper.</b> Every skill needs one. Status can be published, arXiv, under review, or under submission.</li>
-        <li><b>Generate the skill</b> from your paper with the pipeline <span class="path">[link to pipeline]</span>, or write it by hand.</li>
+        <li><b>Generate the skill</b> from your paper with <span class="path" id="pipelineLink">[link to pipeline]</span>, or write it by hand.</li>
         <li><b>Check the skill against your paper.</b> Does it say when it applies? Does it stay within the paper's scope? Does it carry the method's steps? Does it keep the safety limits? Does it add any rule the paper never states?</li>
         <li><b>Write tests.</b> A few task items with the behavior you expect, including at least one that checks a safety limit.</li>
         <li><b>Run the tests</b> and record the models and conditions you used.</li>
-        <li><b>Fill in <code>meta.json</code></b> (see below). Copy your paper's keywords exactly as printed.</li>
-        <li><b>Open a pull request</b> that adds your skill folder.</li>
-        <li><b>Get the verified mark.</b> A maintainer confirms that the pull request comes from a listed author of the paper, then adds the badge.</li>
-        <li><b>Keep it current.</b> When you test on a new model, re-run the tests and update the conditions.</li>
+        <li><b>Open <a href="#mine">My skills</a> and choose "New skill".</b> Fill in the form, paste SKILL.md, and add your <code>tests/</code> files. Copy your paper's keywords exactly as printed. Drafts save automatically.</li>
+        <li><b>Submit for review.</b> The site checks the form and opens a pull request for you. You can follow it from My skills.</li>
+        <li><b>Get the verified mark.</b> Tick "I am an author" or choose "Request verification" on a published skill, and say how a maintainer can confirm you are an author (ORCID iD, institutional email, or profile page).</li>
+        <li><b>Keep it current.</b> When you test on a new model, edit the skill from My skills and update the conditions.</li>
       </ol>
+      <p class="note">Prefer GitHub? You can still open a pull request that adds <code>skills/your-skill-id/</code> by hand. Add yourself to <code>owners</code> so the skill appears in your dashboard.</p>
     </div>
   </div>
 
@@ -156,22 +207,29 @@ footer{color:#555b66;font-size:12px;padding:8px 0 16px}
       <h2>Skill folder layout</h2>
 <pre>skills/your-skill-id/
   SKILL.md        the skill itself
-  meta.json       paper, keywords, verification
+  meta.json       paper, keywords, owners, verification
   references/     longer material the skill points to
   tests/          task items and expected behavior</pre>
     </div>
     <div class="box pad">
       <h2>meta.json</h2>
 <pre>{
+  "name": "Skill name",
+  "short": "Short paper or system name",
+  "description": "One or two sentences",
   "paper": "Full paper title",
   "authors": ["Last, First", "..."],
+  "venue": "CHI 2026 | arXiv:xxxx.xxxxx",
   "url": "https://doi.org/...",
   "status": "Published | arXiv | Under review | Under submission",
   "keywords": ["copied verbatim from the paper"],
   "keywords_source": "paper | submitter",
   "domains": ["chosen from the fixed list"],
   "activation": "Always on | Triggered | Safety check",
-  "verified": { "by": "", "date": "", "models": [], "conditions": "" }
+  "owners": [{ "github_id": 123, "github": "login" }],
+  "version": 1,
+  "verified": null | { "by": "", "date": "YYYY-MM-DD",
+    "generator": "", "models": [], "conditions": "" }
 }</pre>
     </div>
   </div>
@@ -182,12 +240,14 @@ footer{color:#555b66;font-size:12px;padding:8px 0 16px}
       <thead><tr><th>Action</th><th>Account needed</th></tr></thead>
       <tbody>
         <tr><td>Browse, search, read, download</td><td>None</td></tr>
+        <tr><td>Save skills on this device</td><td>None</td></tr>
+        <tr><td>Keep a library on every device</td><td>Site account</td></tr>
+        <tr><td>Submit, edit, or track a skill</td><td>Site account</td></tr>
         <tr><td>Report a problem or ask a question (GitHub issue)</td><td>GitHub</td></tr>
-        <tr><td>Submit or update a skill (pull request)</td><td>GitHub</td></tr>
-        <tr><td>Get the "Verified by authors" badge</td><td>GitHub, plus confirmation that you are a listed author</td></tr>
+        <tr><td>Get the "Verified by authors" badge</td><td>Site account, plus confirmation that you are a listed author</td></tr>
       </tbody>
     </table>
-    <p class="note">This site has no accounts of its own. It is a static page, so it cannot store passwords. Sign in and sign up go to GitHub, where submissions and issues are handled.</p>
+    <p class="note">You sign up and sign in with GitHub. The site never sees your GitHub password and does not keep GitHub tokens. It stores your GitHub ID, login, display name, library, drafts, and authorship claims. You can download or delete this data from your Account page at any time.</p>
   </div>
 </section>
 
@@ -212,12 +272,12 @@ footer{color:#555b66;font-size:12px;padding:8px 0 16px}
       <h2>How search works</h2>
       <ul>
         <li><b>Plain text matching.</b> Search looks for the letters you type. It ignores upper and lower case. There is no AI, no synonyms, and no spelling correction. "LLM" does not find "large language model".</li>
-        <li><b>Fields searched:</b> skill name, short description, paper title, authors, venue, paper keywords, domain, and activation type. The text inside SKILL.md is not searched.</li>
+        <li><b>Fields searched:</b> skill name, short name, description, paper title, authors, venue, paper keywords, domain, and activation type. In your Library, your private notes are searched too. The text inside SKILL.md is not searched.</li>
         <li><b>Several words:</b> every word must appear somewhere in those fields, in any order. "sleep experiment" finds skills that contain both.</li>
         <li><b>Partial words match.</b> "care" finds "caregiving" and "primary care".</li>
         <li><b>Filters narrow the results.</b> Search and all four filters apply together.</li>
         <li><b>Order:</b> author-verified skills first, then alphabetical by name. Results are not ranked by relevance.</li>
-        <li><b>Everything runs in your browser.</b> Nothing you type is sent anywhere.</li>
+        <li><b>Everything runs in your browser.</b> Nothing you type in the search box is sent anywhere, even when you are signed in.</li>
       </ul>
     </div>
   </div>
@@ -225,6 +285,8 @@ footer{color:#555b66;font-size:12px;padding:8px 0 16px}
 
 <footer>Skill files on this page are placeholders. Skills that are not verified were generated by the pipeline and have not been checked by the paper's authors.</footer>
 </main>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script type="application/json" id="data">
 [
@@ -491,140 +553,7 @@ footer{color:#555b66;font-size:12px;padding:8px 0 16px}
 ]
 </script>
 
-<script>
-(function () {
-  // Set this to the repository, e.g. "https://github.com/your-org/skill-repository".
-  // When set, the sign-in links return people to the repository after they log in.
-  var REPO_URL = "";
-  var DOMAINS = ["Behavior change", "Caregiving", "Clinical care", "Diet", "Mental health", "Personal informatics", "Physical activity", "Sleep"];
-
-  if (REPO_URL) {
-    var back = "https://github.com/login?return_to=" + encodeURIComponent(REPO_URL);
-    document.getElementById('signin').href = back;
-    document.getElementById('signin2').href = back;
-  }
-
-  // ---- tabs ----
-  var sections = ['skills', 'guidelines', 'how'];
-  function show() {
-    var id = location.hash.replace('#', '');
-    if (sections.indexOf(id) < 0) id = 'skills';
-    sections.forEach(function (s) { document.getElementById(s).classList.toggle('on', s === id); });
-    document.querySelectorAll('.tabs a').forEach(function (a) {
-      if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-    window.scrollTo(0, 0);
-  }
-  window.addEventListener('hashchange', show);
-
-  // ---- data ----
-  var skills = JSON.parse(document.getElementById('data').textContent);
-  var list = document.getElementById('list'), count = document.getElementById('count');
-  var q = document.getElementById('q'), fVer = document.getElementById('fVer'), fStatus = document.getElementById('fStatus'),
-      fDomain = document.getElementById('fDomain'), fType = document.getElementById('fType');
-
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  }
-  DOMAINS.forEach(function (d) { fDomain.appendChild(el('option', null, d)); });
-  document.getElementById('domainList').textContent = DOMAINS.join(', ');
-
-  function row(dl, k, v) { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); }
-
-  function render(s) {
-    var d = el('details', 'skill');
-    var sum = el('summary');
-    sum.appendChild(el('span', 'name', s.name));
-    var b = el('span', 'badges');
-    b.appendChild(el('span', 'badge ' + (s.verified ? 'b-ver' : 'b-unver'), s.verified ? 'Verified by authors' : 'Not verified'));
-    b.appendChild(el('span', 'badge ' + (s.status === 'Published' ? 'b-pub' : 'b-rev'), s.status));
-    sum.appendChild(b);
-    sum.appendChild(el('span', 'cite', s.short + ' · ' + s.authors.split(',')[0] + ' et al. · ' + s.venue));
-    var tg = el('span', 'tags');
-    tg.appendChild(document.createTextNode('Domain:'));
-    s.domains.forEach(function (t) { tg.appendChild(el('span', 'tag', t)); });
-    tg.appendChild(document.createTextNode('Activation:'));
-    tg.appendChild(el('span', 'tag type', s.type));
-    sum.appendChild(tg);
-    d.appendChild(sum);
-
-    var body = el('div', 'body'), left = el('div'), right = el('div');
-    left.appendChild(el('h3', null, 'What it does'));
-    left.appendChild(el('p', null, s.description));
-    left.appendChild(el('h3', null, 'Paper'));
-    var p = el('p');
-    var a = el('a', null, s.paper); a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
-    p.appendChild(a);
-    p.appendChild(document.createTextNode('. ' + s.authors + '. ' + s.venue + '.'));
-    left.appendChild(p);
-    left.appendChild(el('h3', null, s.kwSource === 'paper' ? 'Paper keywords (verbatim from the paper)' : 'Keywords (added by submitter; the paper lists none)'));
-    left.appendChild(el('p', null, s.keywords.join(', ')));
-    left.appendChild(el('h3', null, 'SKILL.md (placeholder)'));
-    var text = s.skill.join('\n') + '\n';
-    left.appendChild(el('pre', null, text));
-    var act = el('div', 'actions');
-    var dl = el('a', 'btn', 'Download SKILL.md');
-    dl.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
-    dl.download = 'SKILL.md';
-    act.appendChild(dl);
-    act.appendChild(el('span', 'path', 'skills/' + s.id + '/'));
-    left.appendChild(act);
-
-    right.appendChild(el('h3', null, 'Verification'));
-    var v = el('dl');
-    if (s.verified) {
-      row(v, 'Verified by', 'Authors of the paper');
-      row(v, 'Date', '[date]');
-      row(v, 'Generated with', '[generator model]');
-      row(v, 'Verified on', '[models tested]');
-      row(v, 'Conditions', '[inputs and settings tested]');
-      row(v, 'Tests', 'tests/ [to add]');
-    } else {
-      row(v, 'Verified by', 'No one yet');
-      row(v, 'Generated with', '[generator model]');
-    }
-    right.appendChild(v);
-    var note = el('p', 'note', s.verified
-      ? 'Outside the listed conditions the skill has not been tested by the authors. Test it yourself before use. '
-      : 'Generated by the pipeline and not checked by the paper’s authors. Test it before use. ');
-    var g = el('a', null, s.verified ? 'Guidelines for users' : 'Are you an author? See how to verify it');
-    g.href = '#guidelines';
-    note.appendChild(g);
-    right.appendChild(note);
-    right.appendChild(el('h3', null, 'Paper status'));
-    right.appendChild(el('p', null, s.status));
-    right.appendChild(el('h3', null, 'Activation'));
-    right.appendChild(el('p', null, s.type));
-
-    body.appendChild(left); body.appendChild(right);
-    d.appendChild(body);
-    return d;
-  }
-
-  function update() {
-    var words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-    var shown = skills.filter(function (s) {
-      if (fVer.value && (fVer.value === 'yes') !== s.verified) return false;
-      if (fStatus.value && fStatus.value !== s.status) return false;
-      if (fDomain.value && s.domains.indexOf(fDomain.value) < 0) return false;
-      if (fType.value && fType.value !== s.type) return false;
-      var hay = [s.name, s.short, s.description, s.paper, s.authors, s.venue, s.type].concat(s.keywords, s.domains).join(' ').toLowerCase();
-      return words.every(function (w) { return hay.indexOf(w) >= 0; });
-    }).sort(function (a, b) { return (b.verified - a.verified) || a.name.localeCompare(b.name); });
-
-    list.textContent = '';
-    if (!shown.length) list.appendChild(el('p', 'empty', 'No skills match. Search matches exact letters only, so try a shorter word or clear a filter.'));
-    shown.forEach(function (s) { list.appendChild(render(s)); });
-    var nv = shown.filter(function (s) { return s.verified; }).length;
-    count.textContent = shown.length + (shown.length === 1 ? ' skill' : ' skills') + ' · ' + nv + ' author-verified';
-  }
-  [q, fVer, fStatus, fDomain, fType].forEach(function (c) { c.addEventListener('input', update); });
-  update();
-  show();
-})();
-</script>
+<script src="config.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

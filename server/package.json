@@ -1,0 +1,15 @@
+{
+  "name": "research-skill-repository-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Accounts, saved library, and submissions API for the Research Skill Repository",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "vercel dev",
+    "check": "node --check api/index.js && node --check lib/*.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.10.0"
+  }
+}
