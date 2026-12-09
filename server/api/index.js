@@ -5,7 +5,7 @@ import { db, logEvent, rateLimit } from '../lib/db.js';
 import {
   githubStart, githubCallback, exchange, requireUser, requireMaintainer, logout, publicUser, isMaintainer,
 } from '../lib/auth.js';
-import { readSkill, repoHasTests, commitAndOpenPr, verifyWebhook, skillsPath } from '../lib/github.js';
+import { readSkill, repoHasTests, commitAndOpenPr, verifyWebhook, skillsPath, fetchPublicSkill } from '../lib/github.js';
 import { validateSubmission, hasTests, SKILL_ID } from '../lib/validate.js';
 
 const MAX_LIBRARY = 500;
@@ -182,6 +182,8 @@ function subFull(s) {
     files: s.files || [],
     evidence: s.evidence || '',
     validation_errors: s.validation_errors || [],
+    source: s.source || null,
+    import_notes: s.import_notes || [],
   };
 }
 
@@ -214,6 +216,29 @@ async function createSubmission(req, body) {
   const now = new Date();
   const doc = { user_id: u._id, state: 'draft', meta: {}, skill_md: '', files: [], evidence: '', ...c, created_at: now, updated_at: now };
   const r = await d.collection('submissions').insertOne(doc);
+  return { submission: subFull({ ...doc, _id: r.insertedId }) };
+}
+
+// Creates a new-skill draft from a public GitHub repository. The author reviews it before submitting.
+async function importSubmission(req, body) {
+  const u = await requireUser(req);
+  await rateLimit(`import:${u._id}`, 10, 3600);
+  const d = await db();
+  const open = await d.collection('submissions').countDocuments({ user_id: u._id, state: { $in: EDITABLE } });
+  if (open >= MAX_OPEN_SUBMISSIONS) throw new HttpError(422, `You have ${open} open drafts or submissions. Finish or delete some first.`);
+  const got = await fetchPublicSkill(str(body.url, 500));
+  const notes = got.notes.slice();
+  if (got.source.repo.split('/')[0].toLowerCase() !== String(u.github_login).toLowerCase())
+    notes.push(`This repository belongs to ${got.source.repo.split('/')[0]}, not you. Submit it only if you have the right to share it.`);
+  const now = new Date();
+  const doc = {
+    user_id: u._id, kind: 'new', state: 'draft', skill_id: got.skill_id,
+    meta: { status: 'Published', keywords_source: 'paper', activation: 'Triggered', domains: [], authors: [], keywords: [], ...got.meta, verified: null },
+    skill_md: got.skill_md.slice(0, 200_000), files: got.files, evidence: '',
+    source: got.source, import_notes: notes, created_at: now, updated_at: now,
+  };
+  const r = await d.collection('submissions').insertOne(doc);
+  await logEvent(u._id, 'submission.import', `${got.source.repo}@${got.source.sha}`);
   return { submission: subFull({ ...doc, _id: r.insertedId }) };
 }
 
@@ -346,6 +371,7 @@ async function submitSubmission(req, id) {
     `| Paper | ${meta.paper} |`,
     `| Link | ${meta.url} |`,
     `| Verification | ${meta.verified ? 'Requested' : 'Not verified'} |`,
+    ...(s.source ? [`| Imported from | [${s.source.repo}@${s.source.sha.slice(0, 7)}](${s.source.url}) (later edits on the site may differ) |`] : []),
     '',
     '**Authorship**',
     '',
@@ -444,6 +470,7 @@ const routes = [
   ['DELETE', /^\/me\/library\/([^/]+)$/, (c, m) => deleteLibrary(c.req, decodeURIComponent(m[1]))],
   ['GET', /^\/me\/skills$/, (c) => mySkills(c.req)],
   ['POST', /^\/submissions$/, (c) => createSubmission(c.req, c.body)],
+  ['POST', /^\/submissions\/import$/, (c) => importSubmission(c.req, c.body)],
   ['GET', /^\/submissions\/([0-9a-f]{24})$/, (c, m) => getSubmission(c.req, m[1])],
   ['PATCH', /^\/submissions\/([0-9a-f]{24})$/, (c, m) => patchSubmission(c.req, m[1], c.body)],
   ['DELETE', /^\/submissions\/([0-9a-f]{24})$/, (c, m) => deleteSubmission(c.req, m[1])],

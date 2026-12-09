@@ -540,8 +540,39 @@
 
     var bar = el('div', 'actions');
     bar.appendChild(btn('New skill', null, function () { openEditor('new', null); }));
+    bar.appendChild(btn('Import from GitHub', 'ghost', function () { imp.hidden = !imp.hidden; if (!imp.hidden) impUrl.focus(); }));
     bar.appendChild(el('span', 'who', 'Your skill becomes a pull request that a maintainer reviews before it is published.'));
     root.appendChild(bar);
+
+    var imp = el('form', 'box pad');
+    imp.hidden = true;
+    imp.appendChild(el('p', 'who', 'Paste a public GitHub repository or the folder that holds SKILL.md. The files are copied into a new draft for you to check before submitting.'));
+    var impRow = el('div', 'actions');
+    var impUrl = el('input');
+    impUrl.type = 'url';
+    impUrl.placeholder = 'https://github.com/owner/repo/tree/main/my-skill';
+    impUrl.setAttribute('aria-label', 'GitHub repository or folder link');
+    impUrl.style.flex = '1';
+    var impBtn = btn('Import', null);
+    impBtn.type = 'submit';
+    impRow.appendChild(impUrl);
+    impRow.appendChild(impBtn);
+    imp.appendChild(impRow);
+    imp.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!impUrl.value.trim()) return impUrl.focus();
+      impBtn.disabled = true;
+      impBtn.textContent = 'Importing…';
+      api('POST', '/submissions/import', { url: impUrl.value.trim() }).then(function (r) {
+        editing = { sub: r.submission, errors: [] };
+        renderMine();
+      }, function (err) {
+        impBtn.disabled = false;
+        impBtn.textContent = 'Import';
+        toast(err.message);
+      });
+    });
+    root.appendChild(imp);
 
     var owned = skills.filter(isOwner);
     var b1 = el('div', 'box pad');
@@ -667,6 +698,17 @@
     }[sub.kind];
     form.appendChild(el('p', 'who', intro));
     if (sub.state !== 'draft') form.appendChild(el('p', 'note', 'State: ' + (STATE_TEXT[sub.state] || sub.state) + (sub.pr_url ? ' · pull request #' + sub.pr_number : '') + (sub.review_note ? ' · Reviewer: ' + sub.review_note : '')));
+
+    if (sub.source) {
+      var src = el('div', 'note');
+      src.appendChild(document.createTextNode('Imported from '));
+      var su = httpsOnly(sub.source.url);
+      var label = sub.source.repo + '@' + String(sub.source.sha || '').slice(0, 7) + (sub.source.path ? ' / ' + sub.source.path : '');
+      src.appendChild(su ? link(label, su, true) : el('span', null, label));
+      src.appendChild(document.createTextNode('. Check every field below before submitting.'));
+      (sub.import_notes || []).forEach(function (n) { src.appendChild(el('div', 'who', n)); });
+      form.appendChild(src);
+    }
 
     var errBox = el('div', 'errors');
     errBox.setAttribute('role', 'alert');
@@ -1012,6 +1054,14 @@
   });
   document.querySelectorAll('[data-issues]').forEach(function (a) {
     if (httpsOnly(C.REPO_URL)) { a.href = C.REPO_URL.replace(/\/+$/, '') + '/issues'; a.target = '_blank'; a.rel = 'noopener'; }
+  });
+
+  document.querySelectorAll('[data-jump]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var t = document.getElementById(a.getAttribute('data-jump'));
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   var sections = ['skills', 'library', 'mine', 'review', 'account', 'guidelines', 'how'];

@@ -8,7 +8,7 @@ export const DOMAINS = [
 ];
 
 export const SKILL_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const FILE_PATH = /^(references|tests)\/[A-Za-z0-9._-]+\.(md|txt|json|jsonl|yaml|yml|csv)$/;
+export const FILE_PATH = /^(references|tests)\/[A-Za-z0-9._-]+\.(md|txt|json|jsonl|yaml|yml|csv)$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const LIMITS = {
@@ -17,6 +17,30 @@ export const LIMITS = {
   files: 20,
   skillMdBytes: 100_000,
 };
+
+// Reads the header block at the top of SKILL.md ("---" lines around "key: value" pairs).
+// Supports plain, quoted, and folded (">" or "|") values. Returns null when there is no header.
+export function parseFrontmatter(md) {
+  const m = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/.exec(String(md || ''));
+  if (!m) return null;
+  const out = {};
+  const ls = m[1].split(/\r?\n/);
+  for (let i = 0; i < ls.length; i++) {
+    const kv = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(ls[i]);
+    if (!kv) continue;
+    let v = kv[2].trim();
+    if (/^[>|][+-]?$/.test(v)) {
+      const block = [];
+      while (i + 1 < ls.length && (/^\s+\S/.test(ls[i + 1]) || ls[i + 1].trim() === '')) block.push(ls[++i].trim());
+      v = block.filter(Boolean).join(v[0] === '>' ? ' ' : '\n');
+    } else if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1);
+    out[kv[1]] = v;
+  }
+  return out;
+}
+
+// True when text looks like a decoded binary file (null bytes or invalid UTF-8).
+export const looksBinary = (t) => /[\u0000\uFFFD]/.test(String(t || ''));
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isStrArr = (v) => Array.isArray(v) && v.length > 0 && v.every(isStr);
@@ -61,6 +85,15 @@ export function validateSubmission({ skill_id, meta, skill_md, files }) {
 
   if (!isStr(skill_md)) add('skill_md', 'SKILL.md is required.');
   else if (Buffer.byteLength(skill_md) > LIMITS.skillMdBytes) add('skill_md', 'SKILL.md is over 100 KB. Move detail into references/.');
+  else {
+    const fm = parseFrontmatter(skill_md);
+    if (!fm) add('skill_md', 'SKILL.md must start with a header: a "---" line, "name: <skill-id>", "description: ...", and another "---" line.');
+    else {
+      if (fm.name !== skill_id) add('skill_md', `The "name" in the SKILL.md header must be the skill ID ("${skill_id || ''}").`);
+      if (!isStr(fm.description)) add('skill_md', 'The SKILL.md header needs a "description" that says what the skill does and when to use it.');
+      else if (fm.description.length > 1024) add('skill_md', 'The "description" in the SKILL.md header must be 1,024 characters or fewer.');
+    }
+  }
 
   const list = Array.isArray(files) ? files : [];
   if (list.length > LIMITS.files) add('files', `At most ${LIMITS.files} files.`);
@@ -73,6 +106,7 @@ export function validateSubmission({ skill_id, meta, skill_md, files }) {
     }
     if (seen.has(f.path)) add('files', `"${f.path}" appears twice.`);
     seen.add(f.path);
+    if (looksBinary(f.content)) add('files', `"${f.path}" is not a text file.`);
     const n = Buffer.byteLength(String(f.content || ''));
     total += n;
     if (n > LIMITS.fileBytes) add('files', `"${f.path}" is over 200 KB.`);
