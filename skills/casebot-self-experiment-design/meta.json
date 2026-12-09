@@ -1,0 +1,36 @@
+{
+  "name": "CASEbot self-experiment design",
+  "short": "CASEbot",
+  "description": "Guides a person through designing a personal health self-experiment: hypothesis, independent and dependent variables, experiment type, and a 12 to 14 day schedule, with safety checks.",
+  "paper": "CASEbot: A Conversational Agent for Structuring and Personalizing the Design of Self-Experiments in Personal Health",
+  "authors": [
+    "Ishita",
+    "Kaliappan",
+    "Rashik",
+    "Epstein",
+    "Karkar"
+  ],
+  "venue": "CHI 2026",
+  "url": "https://doi.org/10.1145/3772318.3791551",
+  "status": "Published",
+  "keywords": [
+    "self-experimentation",
+    "self-tracking",
+    "personal informatics",
+    "conversational agent",
+    "health",
+    "wellbeing",
+    "n-of-1"
+  ],
+  "keywords_source": "paper",
+  "domains": [
+    "Personal informatics",
+    "Sleep",
+    "Diet",
+    "Physical activity"
+  ],
+  "activation": "Triggered",
+  "owners": [],
+  "version": 1,
+  "verified": null
+}

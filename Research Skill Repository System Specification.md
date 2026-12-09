@@ -125,8 +125,8 @@ Authors who prefer GitHub can still open a pull request by hand, as in revision 
 | FR-14 | Guidelines | A Guidelines section with two columns, one for skill users and one for paper authors, plus the folder layout, the `meta.json` template, and the accounts table. | Must | Done |
 | FR-15 | Explanation | A section that explains the three kinds of labels and exactly how search matches. The text must stay in step with the real behavior. | Must | Done |
 | FR-16 | Accounts | "Sign in with GitHub" starts sign in through the project's GitHub App and returns the person to the page they were on. The first sign in creates the account. The site never sees or stores a GitHub password or GitHub token. | Must | Done |
-| FR-17 | Data | The site reads published skills from the generated `skills.json`, not from data typed into the page and not from the database. Adding a skill folder is enough to list it. | Must | To build (data still embedded in `index.html`) |
-| FR-18 | Submission | An automated check validates `meta.json` against the schema in section 5, confirms SKILL.md exists, and confirms domains and activation use allowed values. The same check runs in the API before it opens a pull request and in GitHub Actions on every pull request. | Must | API side done; Actions side to build |
+| FR-17 | Data | The site reads published skills from the generated `skills.json`, not from data typed into the page and not from the database. Adding a skill folder is enough to list it. | Must | Done (`scripts/build-index.mjs`, `.github/workflows/site.yml`) |
+| FR-18 | Submission | An automated check validates `meta.json` against the schema in section 5, confirms SKILL.md exists, and confirms domains and activation use allowed values. The same check runs in the API before it opens a pull request and in GitHub Actions on every pull request. | Must | Done |
 | FR-19 | Submission | A pull request template and an issue template for authors who work in GitHub directly. Pull requests opened by the site include a maintainer checklist automatically. | Should | Site side done; templates to build |
 | FR-20 | Empty state | When nothing matches, say so and suggest a shorter word or clearing a filter. | Must | Done |
 | FR-21 | Accounts | The header shows the signed-in person's avatar and name with a menu: Library, My skills, Account, Review queue (maintainers), Sign out. | Must | Done |
@@ -185,7 +185,7 @@ skills/<skill-id>/
 | `verified.models` | array of strings | When verified | Models the tests were run on |
 | `verified.conditions` | string | When verified | Inputs and settings tested |
 
-**Fixed domain list (initial).** Behavior change, Caregiving, Clinical care, Diet, Mental health, Personal informatics, Physical activity, Sleep. Today the list is defined twice: in `config.js` for the site and in `server/lib/validate.js` for the API. Build step 1 (section 10) moves it into one `domains.json` that the site, the API, the Actions validator, and the guidelines all read.
+**Fixed domain list (initial).** Behavior change, Caregiving, Clinical care, Diet, Mental health, Personal informatics, Physical activity, Sleep. The list, the statuses, and the activations are defined once, in `server/lib/validate.js`. The API and the Actions validator import that file, and the index builder copies the values into `skills.json`, which the site and the guidelines read. (A separate `domains.json` was not used because the API is deployed from `server/` alone and cannot read files outside it.)
 
 **Initial content.** Five skills, each with a placeholder SKILL.md:
 
@@ -317,8 +317,8 @@ The system has four parts: a public GitHub repository for skills, a static site 
 | API | Sign in, sessions, library, drafts, submissions, claims, GitHub webhooks | `server/`, one Node function on Vercel Hobby at `skill-pi-kohl.vercel.app` | Free for non-commercial use |
 | MongoDB Atlas | Stores the collections in section 5.2 | Atlas M0 cluster | Free (512 MB) |
 | GitHub App | Sign in with GitHub, and opening pull requests | Registered under the owner's GitHub account | Free |
-| Validator | Checks every `meta.json` and folder | `server/lib/validate.js` for the API; GitHub Actions to build | Free |
-| Index builder | Reads all `meta.json` files and writes `skills.json` and one zip per skill | GitHub Actions, to build | Free |
+| Validator | Checks every `meta.json` and folder | `server/lib/validate.js`, used by the API and by `scripts/build-index.mjs` in GitHub Actions | Free |
+| Index builder | Reads all `meta.json` files and writes `skills.json` (one zip per skill: to build) | `scripts/build-index.mjs`, run by `.github/workflows/site.yml` | Free |
 
 **Why there must be an API.** A GitHub Pages site is public files only, so it cannot keep a secret. Talking to MongoDB requires a connection string, and finishing a GitHub sign in requires a client secret. Either one placed in the page would be readable by anyone. MongoDB's Data API, which once allowed limited browser access, has been retired. The API is therefore the only component that holds secrets, and it keeps them in Vercel's environment settings.
 
@@ -340,9 +340,9 @@ The system has four parts: a public GitHub repository for skills, a static site 
 
 **On each merge to main**
 
-1. The validator runs (GitHub Actions, to build).
-2. The index builder writes `skills.json` and one zip per skill (to build).
-3. GitHub Pages publishes the site.
+1. The validator runs (GitHub Actions). It also runs on every pull request.
+2. The index builder writes `skills.json` (one zip per skill: to build).
+3. The workflow publishes the site to GitHub Pages.
 4. The GitHub App webhook marks the matching submission as merged.
 
 **Technology constraints**
@@ -384,14 +384,14 @@ The site (`index.html`, `app.js`, `config.js`) and the API (`server/`) are writt
 | Library with local saves, merge on sign in, notes, and flags | Done | |
 | My skills: drafts, autosave, submit as pull request, edits, state tracking | Done | Test end to end with the GitHub App |
 | Verification requests, authorship claims, maintainer queue | Done | Test end to end |
-| Skill data | Embedded as JSON inside `index.html` | Load from a generated `skills.json` (FR-17) |
+| Skill data | Done: `skills/<id>/` folders, built into `skills.json` by GitHub Actions | Fill in verification details and `tests/` for the two verified skills |
 | Download | SKILL.md only, built in the browser | Serve real files; zip per skill (FR-10) |
-| Validation of hand-made pull requests | None | GitHub Actions validator (FR-18) |
+| Validation of hand-made pull requests | Done: `Site` workflow on every pull request | Make it a required check |
 | Pull request and issue templates | Site-made pull requests only | Templates (FR-19) |
 
 **Build order from here.** Each step can ship on its own.
 
-1. Move skill data into `skills/<id>/` folders with full `meta.json` files (including `owners` and `version`), and add the GitHub Actions validator and index builder that write `skills.json`. Move allowed values into one `domains.json`. The site then loads `skills.json` instead of the embedded data, and "Edit" can read the real files.
+1. ~~Move skill data into `skills/<id>/` folders, add the validator and index builder, and load `skills.json`.~~ Done. Still open: one zip per skill (FR-10), and real verification details for the two verified skills.
 2. Create the free accounts and connect them (`server/README.md`, about 30 minutes).
 3. Test every flow end to end with two GitHub accounts: one maintainer and one author.
 4. Decide the license (question 8) before accepting outside submissions, and add an "I agree" check to the submit form.
@@ -400,8 +400,8 @@ The site (`index.html`, `app.js`, `config.js`) and the API (`server/`) are writt
 
 - The site name "Research Skill Repository" is a working title.
 - All five SKILL.md files are short outlines marked as placeholders. They are not the pipeline's output.
-- Verification details (date, generator model, models tested, conditions) are bracketed blanks for the two verified skills.
-- The embedded skills have no `owners`, so no one can edit them through the site until step 1 adds owners to their `meta.json` files.
+- Verification details (date, generator model, models tested, conditions) are `[to fill in]` for the two verified skills, and they have no `tests/`. `VERIFICATION_PENDING` in `scripts/build-index.mjs` turns these into warnings; remove each ID once its details are real. Until then the API refuses site edits to these two skills, because it validates `verified` strictly.
+- The five initial skills have empty `owners`, so only maintainers can edit them through the site until owners are added to their `meta.json` files.
 - The pipeline link in the author guidelines is a placeholder until `PIPELINE_URL` is set.
 - The RubRIX entry links to its dataset repository because no paper URL was available.
 

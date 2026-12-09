@@ -1,0 +1,4 @@
+# Built by scripts/build-index.mjs (GitHub Actions builds it on every push to main).
+skills.json
+_site/
+.DS_Store

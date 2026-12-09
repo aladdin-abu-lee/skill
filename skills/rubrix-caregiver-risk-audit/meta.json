@@ -1,0 +1,43 @@
+{
+  "name": "RubRIX caregiver risk audit",
+  "short": "RubRIX",
+  "description": "Audits an AI response to a caregiver against 29 yes/no questions in five risk dimensions, then revises the response using the flagged evidence and recommendations.",
+  "paper": "RubRIX: Rubric-Driven Risk Mitigation in Caregiver-AI Interactions",
+  "authors": [
+    "Goel",
+    "Lee",
+    "Zhong",
+    "Rodriguez",
+    "Brown",
+    "Karkar",
+    "Yoo",
+    "Saha"
+  ],
+  "venue": "Findings of ACL 2026, pp. 35620-35638",
+  "url": "https://github.com/RubRIX-acl/Dataset",
+  "status": "Published",
+  "keywords": [
+    "caregiving",
+    "Alzheimer's disease and related dementias",
+    "risk evaluation",
+    "rubric",
+    "LLM safety"
+  ],
+  "keywords_source": "submitter",
+  "domains": [
+    "Caregiving",
+    "Mental health"
+  ],
+  "activation": "Safety check",
+  "owners": [],
+  "version": 1,
+  "verified": {
+    "by": "[to fill in]",
+    "date": "[to fill in]",
+    "generator": "[to fill in]",
+    "models": [
+      "[to fill in]"
+    ],
+    "conditions": "[to fill in]"
+  }
+}

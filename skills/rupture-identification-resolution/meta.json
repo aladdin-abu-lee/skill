@@ -1,0 +1,43 @@
+{
+  "name": "Rupture identification and resolution",
+  "short": "Rupture",
+  "description": "Identifies alliance ruptures in a mental health support conversation using the 3RS markers (6 categories, 14 subtypes), then picks one of ten resolution strategies and drafts the next reply.",
+  "paper": "Can LLMs identify and repair ruptures? Comparison between clinician practices and LLM behaviors",
+  "authors": [
+    "Lee",
+    "Zhong",
+    "Goel",
+    "Rodriguez",
+    "Yoo",
+    "Saha",
+    "Karkar"
+  ],
+  "venue": "arXiv:2609.25287, 2026",
+  "url": "https://arxiv.org/abs/2609.25287",
+  "status": "Under review",
+  "keywords": [
+    "mental health",
+    "mental health experts",
+    "mental health chatbots",
+    "conversational AI",
+    "large language models",
+    "rupture",
+    "human-AI interaction"
+  ],
+  "keywords_source": "paper",
+  "domains": [
+    "Mental health"
+  ],
+  "activation": "Triggered",
+  "owners": [],
+  "version": 1,
+  "verified": {
+    "by": "[to fill in]",
+    "date": "[to fill in]",
+    "generator": "[to fill in]",
+    "models": [
+      "[to fill in]"
+    ],
+    "conditions": "[to fill in]"
+  }
+}

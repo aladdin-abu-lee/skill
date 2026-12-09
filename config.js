@@ -9,11 +9,12 @@ window.SKILL_CONFIG = {
   // The GitHub repository that holds the skills, e.g. 'https://github.com/your-org/skill-repository'.
   REPO_URL: 'https://github.com/aladdin-abu-lee/skill',
 
+  // Branch the site is built from. Used for links to skill files on GitHub.
+  REPO_BRANCH: 'main',
+
   // Link to the skill-generation pipeline shown in the author guidelines.
   PIPELINE_URL: '',
 
-  // Allowed values. Keep in step with server/lib/validate.js until both read one domains.json.
-  DOMAINS: ['Behavior change', 'Caregiving', 'Clinical care', 'Diet', 'Mental health', 'Personal informatics', 'Physical activity', 'Sleep'],
-  STATUSES: ['Published', 'arXiv', 'Under review', 'Under submission'],
-  ACTIVATIONS: ['Always on', 'Triggered', 'Safety check'],
+  // Allowed statuses, domains, and activations are defined once, in server/lib/validate.js.
+  // scripts/build-index.mjs copies them into skills.json, which the site reads.
 };

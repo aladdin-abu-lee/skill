@@ -1,0 +1,55 @@
+# Checks every skill folder on pull requests. On main, also builds skills.json and publishes
+# the site to GitHub Pages, so a merged skill appears on the Skills tab within a few minutes.
+# One-time setup: repository Settings > Pages > Source: "GitHub Actions".
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate skills
+        if: github.event_name == 'pull_request'
+        run: node scripts/build-index.mjs --check
+
+      - name: Build site
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p _site
+          cp index.html app.js config.js .nojekyll _site/
+          node scripts/build-index.mjs --out _site/skills.json
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

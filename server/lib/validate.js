@@ -1,4 +1,5 @@
-// Allowed values. Keep in step with config.js on the site until both read one domains.json (build step 1).
+// Allowed values, defined only here. scripts/build-index.mjs copies them into skills.json for the site,
+// and uses this file's rules to check every skills/<id>/ folder on pull requests.
 export const STATUSES = ['Published', 'arXiv', 'Under review', 'Under submission'];
 export const ACTIVATIONS = ['Always on', 'Triggered', 'Safety check'];
 export const DOMAINS = [

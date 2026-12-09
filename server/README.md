@@ -20,7 +20,7 @@ The API creates its collections and indexes on first use.
 ### 2. Vercel project (free)
 
 1. Sign up at https://vercel.com with GitHub. Choose **Add New → Project** and import this repository.
-2. Set **Root Directory** to `server`. Set Framework Preset to **Other**.
+2. Set **Root Directory** to `server`. Set Framework Preset to **Other**. If you skip this, Vercel serves the website instead of the API: `<API_URL>/` shows the skill list and `<API_URL>/health` returns 404. To fix it later, go to **Settings → Build and Deployment → Root Directory**, then redeploy.
 3. Deploy once, even though it will not work yet. Note the address. For this project it is `https://skill-pi-kohl.vercel.app`, which is `API_URL`.
 
 ### 3. GitHub App (free)
@@ -61,9 +61,28 @@ In `config.js` at the repository root, set `API_BASE` to `API_URL`. If the API i
 
 Commit and push. Open the site, choose **Sign in with GitHub**, and approve the app. The first sign in creates your account.
 
+### 6. GitHub Pages
+
+The site is built by `.github/workflows/site.yml`, not served straight from the branch, because `skills.json` is generated.
+
+1. Repository **Settings → Pages → Build and deployment → Source**: choose **GitHub Actions**.
+2. **Actions** tab → **Site** → **Run workflow** (or push to `main`). When it finishes, the site is at `https://<owner>.github.io/<repo>/`. That address, with a trailing slash, must equal `SITE_URL`.
+
+GitHub Pages is free for public repositories. A private repository needs a paid plan.
+
+## How a submitted skill reaches the Skills tab
+
+1. **Submit** in My skills: the API commits `skills/<id>/` to a branch `site/<id>/<submission-id>` and opens a pull request. Only the author sees the submission, on My skills.
+2. The **Site** workflow checks the folder on the pull request with `scripts/build-index.mjs --check`. It uses the same rules as the API (`server/lib/validate.js`), so pull requests made by hand are checked too.
+3. A maintainer merges. The webhook marks the submission **Published** on the author's dashboard.
+4. The push to `main` runs the workflow again. It builds `skills.json` from every `skills/<id>/` folder and deploys the site. The skill appears for everyone a minute or two later.
+
+To check skills locally: `node scripts/build-index.mjs` writes `skills.json` at the repository root. Serve the root with any static server (for example `python3 -m http.server`), because browsers do not load `skills.json` from a `file://` page.
+
 ## Notes
 
 - **Maintainers** are the GitHub logins in `MAINTAINERS`. They see the Review tab.
+- **Branch protection** (recommended): in **Settings → Branches**, require the **Site / build** check before merging, so an invalid skill cannot reach `main`.
 - **Pull requests** are written to `GITHUB_REPO` under `SKILLS_PATH/<skill-id>/`, on branches named `site/<skill-id>/<submission-id>`.
 - **Free-tier limits.** Atlas M0 pauses a cluster after a long period with no activity. Resume it from the Atlas dashboard. Vercel Hobby is for non-commercial use, which fits an academic project.
 - **Local development**: `npm install`, then `npx vercel dev` with a `.env` file. Use a second GitHub App whose URLs point at `http://localhost:3000`, and set `SITE_URL` to the local site address.

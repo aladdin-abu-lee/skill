@@ -1,0 +1,37 @@
+{
+  "name": "Bloom physical activity coach",
+  "short": "Bloom",
+  "description": "Physical activity coach based on the paper's Beebo agent: an onboarding conversation and weekly check-ins using motivational interviewing, a weekly activity plan, and safety filters.",
+  "paper": "Bloom: Designing for LLM-Augmented Behavior Change Interactions",
+  "authors": [
+    "Jörke",
+    "Genç",
+    "Teutschbein",
+    "Sapkota",
+    "Chung",
+    "Schmiedmayer",
+    "Campero",
+    "King",
+    "Brunskill",
+    "Landay"
+  ],
+  "venue": "CHI 2026",
+  "url": "https://doi.org/10.1145/3772318.3790506",
+  "status": "Published",
+  "keywords": [
+    "Physical activity",
+    "health coaching",
+    "behavior change",
+    "large language models (LLM)",
+    "mobile health"
+  ],
+  "keywords_source": "paper",
+  "domains": [
+    "Physical activity",
+    "Behavior change"
+  ],
+  "activation": "Always on",
+  "owners": [],
+  "version": 1,
+  "verified": null
+}

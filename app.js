@@ -3,9 +3,11 @@
 
   var C = window.SKILL_CONFIG || {};
   var API = String(C.API_BASE || '').replace(/\/+$/, '');
-  var DOMAINS = C.DOMAINS || [];
-  var STATUSES = C.STATUSES || [];
-  var ACTIVATIONS = C.ACTIVATIONS || [];
+  // Allowed values come from skills.json, which takes them from server/lib/validate.js.
+  var DOMAINS = [];
+  var STATUSES = [];
+  var ACTIVATIONS = [];
+  var BRANCH = C.REPO_BRANCH || 'main';
   var TOKEN_KEY = 'srr_token';
   var LOCAL_LIB_KEY = 'srr_library';
   var TEXT_EXT = /\.(md|txt|json|jsonl|yaml|yml|csv)$/i;
@@ -60,13 +62,45 @@
 
   // ------------------------------------------------------------------ data
 
-  var skills = JSON.parse($('#data').textContent).map(function (s) {
-    s.version = s.version || 1;
-    s.owners = s.owners || [];
-    return s;
-  });
+  // Published skills come from skills.json, built from skills/<id>/ by scripts/build-index.mjs.
+  var skills = [];
   var byId = {};
-  skills.forEach(function (s) { byId[s.id] = s; });
+  var skillsError = '';
+
+  function loadSkills() {
+    return fetch('skills.json', { cache: 'no-cache' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var a = data.allowed || {};
+        STATUSES = a.statuses || [];
+        DOMAINS = a.domains || [];
+        ACTIVATIONS = a.activations || [];
+        skills = (data.skills || []).map(function (s) {
+          s.verification = s.verified || null; // the meta.json object, or null
+          s.verified = !!s.verified;
+          s.version = s.version || 1;
+          s.owners = s.owners || [];
+          s.authors = s.authors || [];
+          s.keywords = s.keywords || [];
+          s.domains = s.domains || [];
+          s.files = s.files || [];
+          return s;
+        });
+        byId = {};
+        skills.forEach(function (s) { byId[s.id] = s; });
+      })
+      .catch(function (e) {
+        skillsError = 'Could not load the skill list (' + e.message + '). Reload the page to try again.';
+      });
+  }
+
+  function repoFileUrl(s, file) {
+    var base = httpsOnly(C.REPO_URL);
+    return base ? base.replace(/\/+$/, '') + '/blob/' + encodeURIComponent(BRANCH) + '/skills/' + s.id + '/' + file : null;
+  }
 
   var me = null;          // signed-in user from GET /me
   var library = {};       // skill_id -> { skill_id, saved_at, saved_version, saved_verified, note }
@@ -218,12 +252,12 @@
     b.appendChild(el('span', 'badge ' + (s.status === 'Published' ? 'b-pub' : 'b-rev'), s.status));
     b.appendChild(saveButton(s, true));
     sum.appendChild(b);
-    sum.appendChild(el('span', 'cite', s.short + ' · ' + s.authors.split(',')[0] + ' et al. · ' + s.venue));
+    sum.appendChild(el('span', 'cite', s.short + ' · ' + (s.authors[0] || '') + (s.authors.length > 1 ? ' et al.' : '') + ' · ' + s.venue));
     var tg = el('span', 'tags');
     tg.appendChild(document.createTextNode('Domain:'));
     s.domains.forEach(function (t) { tg.appendChild(el('span', 'tag', t)); });
     tg.appendChild(document.createTextNode('Activation:'));
-    tg.appendChild(el('span', 'tag type', s.type));
+    tg.appendChild(el('span', 'tag type', s.activation));
     if (ctx === 'library') libraryFlags(s).forEach(function (f) { tg.appendChild(el('span', 'tag flag', f)); });
     sum.appendChild(tg);
     d.appendChild(sum);
@@ -235,13 +269,24 @@
     var p = el('p');
     var href = httpsOnly(s.url);
     p.appendChild(href ? link(s.paper, href, true) : el('span', null, s.paper));
-    p.appendChild(document.createTextNode('. ' + s.authors + '. ' + s.venue + '.'));
+    p.appendChild(document.createTextNode('. ' + s.authors.join(', ') + '. ' + s.venue + '.'));
     left.appendChild(p);
-    left.appendChild(el('h3', null, s.kwSource === 'paper' ? 'Paper keywords (verbatim from the paper)' : 'Keywords (added by submitter; the paper lists none)'));
+    left.appendChild(el('h3', null, s.keywords_source === 'paper' ? 'Paper keywords (verbatim from the paper)' : 'Keywords (added by submitter; the paper lists none)'));
     left.appendChild(el('p', null, s.keywords.join(', ')));
-    left.appendChild(el('h3', null, 'SKILL.md (placeholder)'));
-    var text = s.skill.join('\n') + '\n';
+    left.appendChild(el('h3', null, 'SKILL.md'));
+    var text = s.skill_md;
     left.appendChild(el('pre', null, text));
+    if (s.files.length) {
+      left.appendChild(el('h3', null, 'Other files'));
+      var ul = el('ul', 'files');
+      s.files.forEach(function (f) {
+        var li = el('li');
+        var u = repoFileUrl(s, f);
+        li.appendChild(u ? link(f, u, true) : el('span', 'path', f));
+        ul.appendChild(li);
+      });
+      left.appendChild(ul);
+    }
     var act = el('div', 'actions');
     act.appendChild(btn('Download SKILL.md', null, function () { download('SKILL.md', text, 'text/markdown'); }));
     act.appendChild(saveButton(s, false));
@@ -266,16 +311,22 @@
 
     right.appendChild(el('h3', null, 'Verification'));
     var v = el('dl');
-    if (s.verified) {
-      row(v, 'Verified by', 'Authors of the paper');
-      row(v, 'Date', '[date]');
-      row(v, 'Generated with', '[generator model]');
-      row(v, 'Verified on', '[models tested]');
-      row(v, 'Conditions', '[inputs and settings tested]');
-      row(v, 'Tests', 'tests/ [to add]');
+    var vd = s.verification;
+    if (vd) {
+      row(v, 'Verified by', vd.by || '');
+      row(v, 'Date', vd.date || '');
+      row(v, 'Generated with', vd.generator || '');
+      row(v, 'Verified on', (vd.models || []).join(', '));
+      row(v, 'Conditions', vd.conditions || '');
+      var tests = s.files.filter(function (f) { return f.indexOf('tests/') === 0; });
+      var td = el('dd');
+      var tu = tests.length && repoFileUrl(s, 'tests');
+      if (tu) td.appendChild(link('tests/ (' + tests.length + (tests.length === 1 ? ' file)' : ' files)'), tu.replace('/blob/', '/tree/'), true));
+      else td.textContent = tests.length ? 'tests/' : 'None yet';
+      v.appendChild(el('dt', null, 'Tests'));
+      v.appendChild(td);
     } else {
       row(v, 'Verified by', 'No one yet');
-      row(v, 'Generated with', '[generator model]');
     }
     right.appendChild(v);
     var note = el('p', 'note', s.verified
@@ -292,7 +343,7 @@
     right.appendChild(el('h3', null, 'Paper status'));
     right.appendChild(el('p', null, s.status));
     right.appendChild(el('h3', null, 'Activation'));
-    right.appendChild(el('p', null, s.type));
+    right.appendChild(el('p', null, s.activation));
 
     body.appendChild(left);
     body.appendChild(right);
@@ -348,14 +399,15 @@
         if (fVer.value && (fVer.value === 'yes') !== s.verified) return false;
         if (fStatus.value && fStatus.value !== s.status) return false;
         if (fDomain.value && s.domains.indexOf(fDomain.value) < 0) return false;
-        if (fType.value && fType.value !== s.type) return false;
-        var hay = [s.name, s.short, s.description, s.paper, s.authors, s.venue, s.type]
-          .concat(s.keywords, s.domains, opts.extraHay ? [opts.extraHay(s)] : []).join(' ').toLowerCase();
+        if (fType.value && fType.value !== s.activation) return false;
+        var hay = [s.name, s.short, s.description, s.paper, s.venue, s.activation]
+          .concat(s.authors, s.keywords, s.domains, opts.extraHay ? [opts.extraHay(s)] : []).join(' ').toLowerCase();
         return words.every(function (w) { return hay.indexOf(w) >= 0; });
       }).sort(function (a, b) { return (b.verified - a.verified) || a.name.localeCompare(b.name); });
 
       list.textContent = '';
-      if (!shown.length) list.appendChild(el('p', 'empty', opts.source().length
+      if (skillsError) list.appendChild(el('p', 'empty', skillsError));
+      else if (!shown.length) list.appendChild(el('p', 'empty', opts.source().length
         ? 'No skills match. Search matches exact letters only, so try a shorter word or clear a filter.'
         : opts.emptyText));
       shown.forEach(function (s) {
@@ -372,19 +424,22 @@
     return { update: update, reset: reset, list: list };
   }
 
-  var mainBrowser = makeBrowser($('#skillsBrowser'), {
-    ctx: 'skills',
-    source: function () { return skills; },
-    emptyText: 'No skills yet.',
-  });
-
-  var libBrowser = makeBrowser($('#libraryBrowser'), {
-    ctx: 'library',
-    placeholder: 'Search your saved skills and notes',
-    source: function () { return skills.filter(function (s) { return isSaved(s.id); }); },
-    extraHay: function (s) { return (library[s.id] && library[s.id].note) || ''; },
-    emptyText: 'Your library is empty. Choose “☆ Save” on any skill to add it here.',
-  });
+  // Created once skills.json has loaded, because the filters need the allowed values.
+  var mainBrowser = null, libBrowser = null;
+  function makeBrowsers() {
+    mainBrowser = makeBrowser($('#skillsBrowser'), {
+      ctx: 'skills',
+      source: function () { return skills; },
+      emptyText: 'No skills yet.',
+    });
+    libBrowser = makeBrowser($('#libraryBrowser'), {
+      ctx: 'library',
+      placeholder: 'Search your saved skills and notes',
+      source: function () { return skills.filter(function (s) { return isSaved(s.id); }); },
+      extraHay: function (s) { return (library[s.id] && library[s.id].note) || ''; },
+      emptyText: 'Your library is empty. Choose “☆ Save” on any skill to add it here.',
+    });
+  }
 
   function renderLibraryExtras() {
     var info = $('#libraryInfo');
@@ -396,7 +451,7 @@
       if (API) p.appendChild(btn('Sign in with GitHub', 'small', signIn));
       info.appendChild(p);
     }
-    var gone = Object.keys(library).filter(function (id) { return !byId[id]; });
+    var gone = skillsError ? [] : Object.keys(library).filter(function (id) { return !byId[id]; });
     if (gone.length) {
       var box = el('div', 'box pad');
       box.appendChild(el('h2', null, 'No longer available'));
@@ -412,6 +467,7 @@
   }
 
   function refreshLists() {
+    if (!mainBrowser) return;
     mainBrowser.update();
     libBrowser.update();
     renderLibraryExtras();
@@ -478,6 +534,7 @@
     var root = $('#mineBody');
     root.textContent = '';
     if (!API) return noAccounts(root);
+    if (skillsError) return root.appendChild(el('p', 'note', skillsError));
     if (!me) return signInPrompt(root, 'Sign in to submit skills for your papers, track their review, and request the verified badge.');
     if (editing) return renderEditor(root);
 
@@ -559,9 +616,9 @@
   function metaFromSkill(s) {
     return {
       name: s.name, short: s.short, description: s.description, paper: s.paper,
-      authors: s.authors.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+      authors: s.authors.slice(),
       venue: s.venue, url: s.url, status: s.status, keywords: s.keywords.slice(),
-      keywords_source: s.kwSource, domains: s.domains.slice(), activation: s.type, verified: null,
+      keywords_source: s.keywords_source, domains: s.domains.slice(), activation: s.activation, verified: null,
     };
   }
 
@@ -576,7 +633,7 @@
       sub: {
         id: null, kind: kind, state: 'draft', skill_id: s ? s.id : '',
         meta: s ? metaFromSkill(s) : { status: 'Published', keywords_source: 'paper', activation: 'Triggered', domains: [], authors: [], keywords: [], verified: null },
-        skill_md: s ? s.skill.join('\n') + '\n' : '---\nname: \ndescription: \n---\n\n# Skill name\n\n## When to use\n\n## Steps\n\n## Limits\n',
+        skill_md: s ? s.skill_md : '---\nname: \ndescription: \n---\n\n# Skill name\n\n## When to use\n\n## Steps\n\n## Limits\n',
         files: [], evidence: '',
       },
       errors: [],
@@ -945,7 +1002,6 @@
 
   // ------------------------------------------------------------------ static text and routing
 
-  DOMAINS.length && ($('#domainList').textContent = DOMAINS.join(', '));
   if (C.PIPELINE_URL && httpsOnly(C.PIPELINE_URL)) {
     var pl = $('#pipelineLink');
     pl.textContent = '';
@@ -972,6 +1028,7 @@
     if (id === 'review') renderReview();
     if (id === 'account') renderAccount();
     if (skillMatch) {
+      if (!mainBrowser) return;
       var find = function () { return mainBrowser.list.querySelector('details[data-id="' + skillMatch[1] + '"]'); };
       var d = find();
       if (!d) { mainBrowser.reset(); d = find(); }
@@ -988,6 +1045,12 @@
   }
 
   library = store(LOCAL_LIB_KEY) || {};
-  renderAll();
-  finishLogin().then(loadAccount).then(renderAll);
+  renderHeader();
+  route();
+  loadSkills().then(function () {
+    DOMAINS.length && ($('#domainList').textContent = DOMAINS.join(', '));
+    makeBrowsers();
+    renderAll();
+    return finishLogin().then(loadAccount).then(renderAll);
+  });
 })();

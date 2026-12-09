@@ -1,0 +1,34 @@
+{
+  "name": "Pre-consultation patient intake",
+  "short": "Beyond the Waiting Room",
+  "description": "Patient-intake chatbot for use before a clinic visit: asks 15 intake questions one at a time, follows up on vague answers, skips what is already answered, and gives no medical recommendations.",
+  "paper": "Beyond the Waiting Room: Patient's Perspectives on the Conversational Nuances of Pre-Consultation Chatbots",
+  "authors": [
+    "Li",
+    "Gross",
+    "Crampton",
+    "Kapoor",
+    "Tauseef",
+    "Jain",
+    "Truong",
+    "Mariakakis"
+  ],
+  "venue": "CHI 2024",
+  "url": "https://doi.org/10.1145/3613904.3641913",
+  "status": "Published",
+  "keywords": [
+    "LLMs",
+    "chatbots",
+    "primary care",
+    "information gathering",
+    "patient intake"
+  ],
+  "keywords_source": "paper",
+  "domains": [
+    "Clinical care"
+  ],
+  "activation": "Triggered",
+  "owners": [],
+  "version": 1,
+  "verified": null
+}
