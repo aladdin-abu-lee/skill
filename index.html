@@ -82,6 +82,11 @@ pre{margin:0;background:#16181d;color:#e8eaee;padding:10px;border-radius:6px;fon
 .path{font:12px ui-monospace,Menlo,Consolas,monospace;color:#555b66}
 .empty{padding:14px;color:#555b66;margin:0}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.choice{border:1px solid #dcdfe5;border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.choice h3{margin:0;font-size:15px}
+.choice .who{flex:1}
+.choice .actions{margin-top:0}
+.choice input[type=url]{flex:1;min-width:0}
 .box.pad{padding:10px 14px 12px}
 .box h2{margin:0 0 2px;font-size:16px}
 .box .who,.who{margin:0 0 6px;color:#555b66;font-size:13px}
@@ -168,7 +173,7 @@ main>section.guide.on{display:grid;gap:16px}
 
 <!-- ===================== MY SKILLS ===================== -->
 <section id="mine">
-  <p class="intro">Submit skills for your papers, track their review, and request the verified badge.</p>
+  <p class="intro">Add a skill for your paper by entering it manually or importing it from GitHub, then track its review and request the verified badge.</p>
   <div id="mineBody"></div>
 </section>
 
@@ -218,7 +223,7 @@ main>section.guide.on{display:grid;gap:16px}
       <li><b>Check the skill against your paper.</b> Does it say when it applies? Does it stay within the paper's scope? Does it carry the method's steps? Does it keep the safety limits? Does it add any rule the paper never states?</li>
       <li><b>Write tests.</b> A few task items with the behavior you expect, including at least one that checks a safety limit.</li>
       <li><b>Run the tests.</b> Record the models and conditions you used.</li>
-      <li><b>Create the skill on the site.</b> Open <a href="#mine">My skills</a> and choose "New skill". Fill in the form, paste SKILL.md, and add your <code>tests/</code> files. Copy your paper's keywords exactly as printed. Drafts save automatically. If your skill is already in a public GitHub repository, choose "Import from GitHub" instead and paste its link.</li>
+      <li><b>Create the skill on the site.</b> Open <a href="#mine">My skills</a> and choose "Enter it manually". Fill in the form, paste SKILL.md, and add your <code>tests/</code> files. Copy your paper's keywords exactly as printed. Drafts save automatically. If your skill is already in a public GitHub repository, choose "Import from a GitHub repository" instead and paste its link.</li>
       <li><b>Submit for review.</b> The site checks the form and opens a pull request for you. You can follow it from My skills.</li>
       <li><b>Get the verified mark.</b> Tick "I am an author" or choose "Request verification" on a published skill, and say how a maintainer can confirm you are an author (ORCID iD, institutional email, or profile page).</li>
       <li><b>Keep it current.</b> When you test on a new model, edit the skill from My skills and update the conditions.</li>

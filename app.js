@@ -530,36 +530,37 @@
     root.appendChild(p);
   }
 
-  function renderMine() {
-    var root = $('#mineBody');
-    root.textContent = '';
-    if (!API) return noAccounts(root);
-    if (skillsError) return root.appendChild(el('p', 'note', skillsError));
-    if (!me) return signInPrompt(root, 'Sign in to submit skills for your papers, track their review, and request the verified badge.');
-    if (editing) return renderEditor(root);
+  // The two ways to add a skill, shown side by side at the top of My skills.
+  function addSkillChoices(root, signedIn) {
+    var box = el('div', 'box pad');
+    box.appendChild(el('h2', null, 'Add a skill'));
+    box.appendChild(el('p', 'who', 'Choose one. Either way you get a private draft to check, and submitting opens a pull request that a maintainer reviews before it is published.'));
+    var cols = el('div', 'cols');
+    box.appendChild(cols);
 
-    var bar = el('div', 'actions');
-    bar.appendChild(btn('New skill', null, function () { openEditor('new', null); }));
-    bar.appendChild(btn('Import from GitHub', 'ghost', function () { imp.hidden = !imp.hidden; if (!imp.hidden) impUrl.focus(); }));
-    bar.appendChild(el('span', 'who', 'Your skill becomes a pull request that a maintainer reviews before it is published.'));
-    root.appendChild(bar);
+    var manual = el('div', 'choice');
+    manual.appendChild(el('h3', null, 'Enter it manually'));
+    manual.appendChild(el('p', 'who', 'Fill in the paper details, write or paste SKILL.md, and upload files for references/ and tests/.'));
+    manual.appendChild(signedIn ? btn('Start a new skill', null, function () { openEditor('new', null); }) : btn('Sign in with GitHub to start', 'ghost', signIn));
+    cols.appendChild(manual);
 
-    var imp = el('form', 'box pad');
-    imp.hidden = true;
-    imp.appendChild(el('p', 'who', 'Paste a public GitHub repository or the folder that holds SKILL.md. The files are copied into a new draft for you to check before submitting.'));
-    var impRow = el('div', 'actions');
+    var imp = el('form', 'choice');
+    imp.appendChild(el('h3', null, 'Import from a GitHub repository'));
+    imp.appendChild(el('p', 'who', 'Paste a public repository or the folder that holds SKILL.md. The site copies SKILL.md, meta.json, and the text files in references/ and tests/, and lists anything it skipped.'));
     var impUrl = el('input');
     impUrl.type = 'url';
     impUrl.placeholder = 'https://github.com/owner/repo/tree/main/my-skill';
     impUrl.setAttribute('aria-label', 'GitHub repository or folder link');
-    impUrl.style.flex = '1';
-    var impBtn = btn('Import', null);
-    impBtn.type = 'submit';
-    impRow.appendChild(impUrl);
-    impRow.appendChild(impBtn);
-    imp.appendChild(impRow);
+    impUrl.disabled = !signedIn;
+    var impBtn = signedIn ? btn('Import', null) : btn('Sign in with GitHub to import', 'ghost', signIn);
+    if (signedIn) impBtn.type = 'submit';
+    var row = el('div', 'actions');
+    row.appendChild(impUrl);
+    row.appendChild(impBtn);
+    imp.appendChild(row);
     imp.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (!signedIn) return;
       if (!impUrl.value.trim()) return impUrl.focus();
       impBtn.disabled = true;
       impBtn.textContent = 'Importing…';
@@ -572,7 +573,21 @@
         toast(err.message);
       });
     });
-    root.appendChild(imp);
+    cols.appendChild(imp);
+
+    if (!signedIn) box.appendChild(el('p', 'who', 'Signing in for the first time creates your account. The site never sees your GitHub password. After signing in, this tab also lists your drafts, pull requests, and published skills.'));
+    root.appendChild(box);
+  }
+
+  function renderMine() {
+    var root = $('#mineBody');
+    root.textContent = '';
+    if (!API) return noAccounts(root);
+    if (skillsError) return root.appendChild(el('p', 'note', skillsError));
+    if (!me) return addSkillChoices(root, false);
+    if (editing) return renderEditor(root);
+
+    addSkillChoices(root, true);
 
     var owned = skills.filter(isOwner);
     var b1 = el('div', 'box pad');

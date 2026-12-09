@@ -106,7 +106,7 @@ Allowed values for paper status, domains, and activation are defined once, in `s
 
 ## Adding a skill
 
-Through the site: sign in, open **My skills → New skill**, and submit. If the skill is already in a public GitHub repository, choose **Import from GitHub** and paste the repository or folder link. The API copies `SKILL.md`, `meta.json`, and the text files in `references/` and `tests/` at the current commit into a draft, lists anything it skipped, and records the source commit in the pull request. It never takes `verified`, `owners`, or `version` from the imported `meta.json`.
+Through the site: sign in, open **My skills**, choose **Enter it manually**, and submit. If the skill is already in a public GitHub repository, choose **Import from a GitHub repository** and paste the repository or folder link. The API copies `SKILL.md`, `meta.json`, and the text files in `references/` and `tests/` at the current commit into a draft, lists anything it skipped, and records the source commit in the pull request. It never takes `verified`, `owners`, or `version` from the imported `meta.json`.
 
 `SKILL.md` must start with a header whose `name` is the skill ID and whose `description` says what the skill does (up to 1,024 characters).
 
