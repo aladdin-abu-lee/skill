@@ -513,7 +513,7 @@
 
   // ------------------------------------------------------------------ My skills
 
-  var STATE_TEXT = { draft: 'Draft', submitted: 'Submitted', changes_requested: 'Changes requested', merged: 'Published', closed: 'Closed', rejected: 'Rejected' };
+  var STATE_TEXT = { draft: 'Draft', submitted: 'Submitted', changes_requested: 'Changes requested', merged: 'Published', closed: 'Closed', rejected: 'Rejected', withdrawn: 'Withdrawn' };
   var KIND_TEXT = { new: 'New skill', edit: 'Edit', verify: 'Verification' };
 
   function signInPrompt(root, text) {
@@ -579,6 +579,16 @@
     root.appendChild(box);
   }
 
+  // Drop a submission under review: closes its pull request. Returns true when withdrawn.
+  function withdraw(s) {
+    if (!confirm('Withdraw "' + (s.name || s.skill_id) + '"? Its pull request will be closed and the maintainer will not review it. You can delete the record afterwards.')) return Promise.resolve(false);
+    return api('POST', '/submissions/' + s.id + '/withdraw', {}).then(function () {
+      toast('Submission withdrawn.');
+      editing = null;
+      return loadMine().then(renderMine).then(function () { return true; });
+    }, function (e) { toast(e.message); return false; });
+  }
+
   function renderMine() {
     var root = $('#mineBody');
     root.textContent = '';
@@ -629,10 +639,12 @@
         r.appendChild(prc);
         var ac = el('td');
         if (['draft', 'submitted', 'changes_requested'].indexOf(s.state) >= 0)
-          ac.appendChild(btn('Open', 'small ghost', function () { openSubmission(s.id); }));
-        if (['draft', 'merged', 'closed'].indexOf(s.state) >= 0)
+          ac.appendChild(btn('Edit', 'small ghost', function () { openSubmission(s.id); }));
+        if (['submitted', 'changes_requested'].indexOf(s.state) >= 0)
+          ac.appendChild(btn('Withdraw', 'small danger', function () { withdraw(s); }));
+        else
           ac.appendChild(btn('Delete', 'small ghost', function () {
-            if (!confirm('Delete this ' + (s.state === 'draft' ? 'draft' : 'record') + '?')) return;
+            if (!confirm('Delete this ' + (s.state === 'draft' ? 'draft' : 'record') + '? Published skills stay on the site.')) return;
             api('DELETE', '/submissions/' + s.id).then(loadMine).then(renderMine, function (e) { toast(e.message); });
           }));
         r.appendChild(ac);
@@ -953,6 +965,8 @@
     });
     if (!locked) { bar.appendChild(subBtn); bar.appendChild(saveBtn); }
     bar.appendChild(back);
+    if (sub.state === 'submitted' || sub.state === 'changes_requested')
+      bar.appendChild(btn('Withdraw submission', 'danger', function () { withdraw({ id: sub.id, name: sub.meta && sub.meta.name, skill_id: sub.skill_id }); }));
     bar.appendChild(status);
     form.appendChild(bar);
 

@@ -266,9 +266,30 @@ async function deleteSubmission(req, id) {
   const u = await requireUser(req);
   const s = await ownSubmission(u, id);
   if (s.state === 'submitted' || s.state === 'changes_requested')
-    throw new HttpError(409, 'This submission has an open pull request. Close it on GitHub first.');
+    throw new HttpError(409, 'This submission has an open pull request. Withdraw it first.');
   await (await db()).collection('submissions').deleteOne({ _id: s._id });
   return { deleted: true };
+}
+
+// The author drops a submission under review: the pull request is closed with a note, and any
+// pending authorship claim for it is withdrawn. Published skills are not affected.
+async function withdrawSubmission(req, id) {
+  const u = await requireUser(req);
+  await rateLimit(`withdraw:${u._id}`, 20, 3600);
+  const s = await ownSubmission(u, id);
+  if (s.state !== 'submitted' && s.state !== 'changes_requested') throw new HttpError(409, 'Only a submission under review can be withdrawn.');
+  const d = await db();
+  if (s.pr_number) {
+    await commentOnPullRequest(s.pr_number, `**Withdrawn by the submitter** (@${u.github_login}).`);
+    await closePullRequest(s.pr_number);
+  }
+  await d.collection('submissions').updateOne({ _id: s._id }, { $set: { state: 'withdrawn', updated_at: new Date() } });
+  await d.collection('claims').updateMany(
+    { user_id: u._id, skill_id: s.skill_id, state: 'pending' },
+    { $set: { state: 'withdrawn', reviewed_at: new Date() } },
+  );
+  await logEvent(u._id, 'submission.withdraw', `${s.skill_id}#${s.pr_number || ''}`);
+  return { submission: subFull({ ...s, state: 'withdrawn' }) };
 }
 
 // Field order for meta.json files written to the repository.
@@ -440,7 +461,7 @@ async function listReviewSubmissions(req) {
   const d = await db();
   const subs = d.collection('submissions');
   const queue = await subs.find({ state: { $in: ['submitted', 'changes_requested'] } }).sort({ submitted_at: 1 }).limit(50).toArray();
-  const recent = await subs.find({ state: { $in: ['merged', 'closed', 'rejected'] } }).sort({ updated_at: -1 }).limit(10).toArray();
+  const recent = await subs.find({ state: { $in: ['merged', 'closed', 'rejected', 'withdrawn'] } }).sort({ updated_at: -1 }).limit(10).toArray();
   const counts = Object.fromEntries((await subs.aggregate([
     { $match: { state: { $ne: 'draft' } } },
     { $group: { _id: '$state', n: { $sum: 1 } } },
@@ -515,7 +536,7 @@ async function webhook(req, raw) {
   if (!set) return { ignored: true };
   const d = await db();
   await d.collection('submissions').updateMany(
-    { pr_number: pr.number, state: { $nin: set.state === 'closed' ? ['merged', 'rejected'] : ['merged'] } },
+    { pr_number: pr.number, state: { $nin: set.state === 'closed' ? ['merged', 'rejected', 'withdrawn'] : ['merged'] } },
     { $set: { ...set, updated_at: new Date() } },
   );
   return { ok: true };
@@ -543,6 +564,7 @@ const routes = [
   ['PATCH', /^\/submissions\/([0-9a-f]{24})$/, (c, m) => patchSubmission(c.req, m[1], c.body)],
   ['DELETE', /^\/submissions\/([0-9a-f]{24})$/, (c, m) => deleteSubmission(c.req, m[1])],
   ['POST', /^\/submissions\/([0-9a-f]{24})\/submit$/, (c, m) => submitSubmission(c.req, m[1])],
+  ['POST', /^\/submissions\/([0-9a-f]{24})\/withdraw$/, (c, m) => withdrawSubmission(c.req, m[1])],
   ['GET', /^\/review\/claims$/, (c) => listClaims(c.req)],
   ['POST', /^\/review\/claims\/([0-9a-f]{24})$/, (c, m) => decideClaim(c.req, m[1], c.body)],
   ['GET', /^\/review\/submissions$/, (c) => listReviewSubmissions(c.req)],
