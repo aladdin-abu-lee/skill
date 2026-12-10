@@ -40,9 +40,14 @@ main>section.on{display:block}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .controls label{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600}
 .controls .grow{flex:1 1 240px}
-input[type=search],input[type=text],input[type=date],select,textarea{font:inherit;padding:6px 8px;border:1px solid #b9bec8;border-radius:6px;background:#fff;color:#16181d;width:100%}
-input[type=search],input[type=text],input[type=date],select{height:36px;padding-top:0;padding-bottom:0}
+input[type=search],input[type=text],input[type=url],input[type=date],select,textarea{font:inherit;padding:6px 8px;border:1px solid #b9bec8;border-radius:6px;background:#fff;color:#16181d;width:100%}
+input[type=search],input[type=text],input[type=url],input[type=date],select{height:36px;padding-top:0;padding-bottom:0}
 textarea{resize:vertical}
+input[type=checkbox]{accent-color:#1d4ed8}
+input[type=file]{font:inherit;font-size:13px;color:#555b66}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;background:#fff;color:#16181d;border:1px solid #b9bec8;border-radius:6px;padding:6px 12px;margin-right:8px;cursor:pointer}
+input[type=file]::file-selector-button:hover{background:#f4f6fa}
+.actions select{width:auto}
 textarea.mono{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace}
 .count{font-size:13px;color:#555b66;margin:0 0 6px}
 .box{background:#fff;border:1px solid #dcdfe5;border-radius:8px}
@@ -82,10 +87,13 @@ pre{margin:0;background:#16181d;color:#e8eaee;padding:10px;border-radius:6px;fon
 .path{font:12px ui-monospace,Menlo,Consolas,monospace;color:#555b66}
 .empty{padding:14px;color:#555b66;margin:0}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.choice{border:1px solid #dcdfe5;border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.choice h3{margin:0;font-size:15px}
+.choice{border:1px solid #dcdfe5;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:#fff}
+.choice h3{margin:0;font-size:15px;text-transform:none;letter-spacing:0;color:#16181d}
+.box .cols+.who{margin:10px 0 0}
 .choice .who{flex:1}
-.choice .actions{margin-top:0}
+.choice .actions{margin-top:0;flex-wrap:nowrap}
+.choice .btn{height:36px;justify-content:center;white-space:nowrap}
+.choice>.btn{align-self:flex-start}
 .choice input[type=url]{flex:1;min-width:0}
 .box.pad{padding:10px 14px 12px}
 .box h2{margin:0 0 2px;font-size:16px}
@@ -136,6 +144,8 @@ main>section.guide.on{display:grid;gap:16px}
 .guide .note{font-size:14px;line-height:1.55;padding:10px 12px;margin-top:6px}
 .guide pre{max-height:none;font-size:13px}
 .guide table{font-size:14px}
+.tips{margin:4px 0 0;padding-left:18px!important;max-width:72ch;color:#3a3f48;font-size:14px;line-height:1.55}
+.tips li{margin:4px 0!important}
 @media (max-width:700px){.body,.cols,.grid2{grid-template-columns:1fr}details.skill>summary{grid-template-columns:1fr}.badges{justify-content:flex-start}}
 </style>
 </head>
@@ -202,34 +212,36 @@ main>section.guide.on{display:grid;gap:16px}
     <p class="who">No account needed to browse, save on this device, or download.</p>
     <ol class="steps">
       <li><b>Find a skill.</b> Search or filter on the <a href="#skills">Skills</a> tab.</li>
-      <li><b>Check the badge.</b> "Verified by authors" means an author of the paper tested it. "Not verified" means the pipeline generated it and no author has checked it.</li>
-      <li><b>Read the verification conditions.</b> They list the models and inputs the authors tested. Outside them, the skill is untested.</li>
-      <li><b>Read the paper.</b> The skill is a summary of the method, not a replacement for it.</li>
-      <li><b>Save it.</b> Use "☆ Save" to find it later in your <a href="#library">Library</a>. <a href="#mine" data-signin>Sign in</a> to keep your library on every device.</li>
       <li><b>Download the skill folder.</b> Place it where your agent loads skills.</li>
-      <li><b>Test it on your own model.</b> Run the author tests in <code>tests/</code> if they exist. Add your own for your use case.</li>
       <li><b>Cite the paper.</b> Do this whenever you use the skill in research.</li>
-      <li><b>Report problems.</b> Open an <a href="#guidelines" data-issues>issue on GitHub</a> (this needs a GitHub account).</li>
     </ol>
-    <p class="note">A skill has not been shown to reproduce the paper's findings. The checks here cover what can be read from the skill text. Whether it reproduces the research is a judgment for the authors and for you.</p>
+    <h2 class="sub">Tips</h2>
+    <ul class="tips">
+      <li>"Verified by authors" means an author tested the skill on the models and inputs listed. Outside those conditions it is untested. "Not verified" means no author has checked it.</li>
+      <li>A skill summarizes the paper's method; it has not been shown to reproduce the findings. Read the paper.</li>
+      <li>Run the tests in <code>tests/</code>, if present, on your own model, and add your own.</li>
+      <li>Use "☆ Save" to keep a skill in your <a href="#library">Library</a>. <a href="#mine" data-signin>Sign in</a> to sync it across devices.</li>
+      <li>Found a problem? Open an <a href="#guidelines" data-issues>issue on GitHub</a>.</li>
+    </ul>
   </div>
 
   <div class="box pad" id="g-submit">
     <h2>I want to submit a skill as a paper author</h2>
     <p class="who">Needs a site account. <a href="#mine" data-signin>Sign in with GitHub</a>; the first sign in creates your account.</p>
     <ol class="steps">
-      <li><b>Link a paper.</b> Every skill needs one. Status can be published, arXiv, under review, or under submission.</li>
-      <li><b>Generate the skill.</b> Use <span class="path" id="pipelineLink">[link to pipeline]</span> on your paper, or write it by hand.</li>
-      <li><b>Check the skill against your paper.</b> Does it say when it applies? Does it stay within the paper's scope? Does it carry the method's steps? Does it keep the safety limits? Does it add any rule the paper never states?</li>
-      <li><b>Write tests.</b> A few task items with the behavior you expect, including at least one that checks a safety limit.</li>
-      <li><b>Run the tests.</b> Record the models and conditions you used.</li>
-      <li><b>Create the skill on the site.</b> Open <a href="#mine">My skills</a> and choose "Enter it manually". Fill in the form, paste SKILL.md, and add your <code>tests/</code> files. Copy your paper's keywords exactly as printed. Drafts save automatically. If your skill is already in a public GitHub repository, choose "Import from a GitHub repository" instead and paste its link.</li>
-      <li><b>Submit for review.</b> The site checks the form and opens a pull request for you. You can follow it from My skills.</li>
-      <li><b>Get the verified mark.</b> Tick "I am an author" or choose "Request verification" on a published skill, and say how a maintainer can confirm you are an author (ORCID iD, institutional email, or profile page).</li>
-      <li><b>Keep it current.</b> When you test on a new model, edit the skill from My skills and update the conditions.</li>
+      <li><b>Write the skill.</b> Generate it from your paper with <span class="path" id="pipelineLink">[link to pipeline]</span>, or write it by hand. Every skill must link to a paper (published, arXiv, under review, or under submission).</li>
+      <li><b>Add it on the site.</b> In <a href="#mine">My skills</a>, choose "Enter it manually" or "Import from a GitHub repository". Drafts save automatically.</li>
+      <li><b>Submit for review.</b> The site opens a pull request for you. A maintainer reviews it, and once merged the skill is listed within a few minutes.</li>
     </ol>
-    <p class="note">SKILL.md must start with a header: a <code>---</code> line, <code>name: your-skill-id</code>, <code>description: what it does and when to use it</code>, and another <code>---</code> line. The name must match the skill ID.</p>
-    <p class="note">Prefer GitHub? You can still open a pull request that adds <code>skills/your-skill-id/</code> by hand. Add yourself to <code>owners</code> so the skill appears in your dashboard.</p>
+    <h2 class="sub">Tips</h2>
+    <ul class="tips">
+      <li>SKILL.md must start with a header: a <code>---</code> line, <code>name: your-skill-id</code>, <code>description: what it does and when to use it</code>, and another <code>---</code> line.</li>
+      <li>Copy your paper's keywords exactly as printed.</li>
+      <li>Before submitting, check the skill stays within the paper's scope, carries the method's steps and safety limits, and adds no rule the paper never states.</li>
+      <li>For the verified badge: add a few task items to <code>tests/</code> (at least one checking a safety limit), run them, record the models and conditions, then tick "I am an author" and say how to confirm it (ORCID iD, institutional email, or profile page).</li>
+      <li>When you test on a new model, edit the skill from My skills and update the conditions.</li>
+      <li>Prefer GitHub? Open a pull request that adds <code>skills/your-skill-id/</code> and list yourself in <code>owners</code>.</li>
+    </ul>
   </div>
 
   <div class="box pad" id="g-ref">

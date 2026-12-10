@@ -2,9 +2,12 @@
 // and uses this file's rules to check every skills/<id>/ folder on pull requests.
 export const STATUSES = ['Published', 'arXiv', 'Under review', 'Under submission'];
 export const ACTIVATIONS = ['Always on', 'Triggered', 'Safety check'];
+// Broad research areas, modeled on arXiv's computer science categories. Specific topics belong in keywords.
 export const DOMAINS = [
-  'Behavior change', 'Caregiving', 'Clinical care', 'Diet',
-  'Mental health', 'Personal informatics', 'Physical activity', 'Sleep',
+  'Human-computer interaction (HCI)', 'Machine learning (ML)', 'Natural language processing (NLP)',
+  'Computer vision (CV)', 'Robotics', 'Information retrieval', 'Security and privacy',
+  'Software engineering', 'Computers and society', 'Health and medicine',
+  'Psychology and cognitive science', 'Education',
 ];
 
 export const SKILL_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
