@@ -492,7 +492,7 @@
       sum.appendChild(document.createTextNode(me.display_name || me.github_login));
       menu.appendChild(sum);
       var pop = el('div', 'menu-pop');
-      [['Library', '#library'], ['My skills', '#mine'], ['Account', '#account']].concat(me.maintainer ? [['Review queue', '#review']] : [])
+      [['Library', '#library'], ['My skills', '#mine'], ['Account', '#account']].concat(me.maintainer ? [['Review dashboard', '#review']] : [])
         .forEach(function (x) {
           var a = link(x[0], x[1]);
           a.addEventListener('click', function () { menu.open = false; });
@@ -513,7 +513,7 @@
 
   // ------------------------------------------------------------------ My skills
 
-  var STATE_TEXT = { draft: 'Draft', submitted: 'Submitted', changes_requested: 'Changes requested', merged: 'Published', closed: 'Closed' };
+  var STATE_TEXT = { draft: 'Draft', submitted: 'Submitted', changes_requested: 'Changes requested', merged: 'Published', closed: 'Closed', rejected: 'Rejected' };
   var KIND_TEXT = { new: 'New skill', edit: 'Edit', verify: 'Verification' };
 
   function signInPrompt(root, text) {
@@ -962,50 +962,162 @@
 
   // ------------------------------------------------------------------ Review queue
 
+  // Maintainer dashboard. Request changes and reject happen here; approving is merging the pull request
+  // on GitHub under the maintainer's own login, so the site never has the power to publish.
   function renderReview() {
     var root = $('#reviewBody');
     root.textContent = '';
     if (!me || !me.maintainer) { root.appendChild(el('p', 'note', 'Maintainers only.')); return; }
     root.appendChild(el('p', 'who', 'Loading…'));
-    api('GET', '/review/claims').then(function (r) {
+    Promise.all([api('GET', '/review/submissions'), api('GET', '/review/claims')]).then(function (rs) {
+      var r = rs[0], claims = rs[1].claims || [];
       root.textContent = '';
-      root.appendChild(el('p', 'intro', 'Confirm that each person is a listed author of the paper. Approving lets their verification pull requests through; merge those on GitHub.'));
-      if (!r.claims.length) root.appendChild(el('p', 'note', 'No pending authorship claims.'));
-      r.claims.forEach(function (c) {
-        var box = el('div', 'box pad');
-        box.appendChild(el('h2', null, (c.display_name || c.github_login) + ' → ' + c.skill_id));
-        var dl = el('dl');
-        var gh = el('dd');
-        gh.appendChild(link('@' + c.github_login, 'https://github.com/' + encodeURIComponent(c.github_login), true));
-        dl.appendChild(el('dt', null, 'GitHub'));
-        dl.appendChild(gh);
-        var pp = el('dd');
-        var href = httpsOnly(c.paper_url);
-        pp.appendChild(href ? link(c.paper || c.paper_url, href, true) : el('span', null, c.paper || ''));
-        dl.appendChild(el('dt', null, 'Paper'));
-        dl.appendChild(pp);
-        row(dl, 'Paper authors', (c.authors || []).join(', '));
-        row(dl, 'Filed', day(c.created_at));
-        box.appendChild(dl);
-        box.appendChild(el('h3', null, 'Evidence'));
-        box.appendChild(el('p', 'prewrap', c.evidence || ''));
-        var reason = el('input');
-        reason.type = 'text';
-        reason.maxLength = 1000;
-        reason.placeholder = 'Reason (shown to the author)';
-        reason.setAttribute('aria-label', 'Reason');
-        var act = el('div', 'actions');
-        function decide(decision) {
-          api('POST', '/review/claims/' + c.id, { decision: decision, reason: reason.value })
-            .then(function () { toast('Claim ' + (decision === 'approve' ? 'approved' : 'rejected') + '.'); renderReview(); }, function (e) { toast(e.message); });
-        }
-        act.appendChild(btn('Approve', null, function () { decide('approve'); }));
-        act.appendChild(btn('Reject', 'ghost', function () { decide('reject'); }));
-        box.appendChild(reason);
-        box.appendChild(act);
-        root.appendChild(box);
+      root.appendChild(el('p', 'intro', 'Check each submission, then approve it by merging its pull request on GitHub. Request changes or reject here; the author sees your note in My skills.'));
+
+      var c = r.counts || {};
+      var stats = el('div', 'stats');
+      [['Waiting', (c.submitted || 0)], ['Changes requested', (c.changes_requested || 0)], ['Published', (c.merged || 0)], ['Rejected or closed', (c.rejected || 0) + (c.closed || 0)], ['Authorship claims', claims.length]]
+        .forEach(function (x) {
+          var t = el('div', 'stat box');
+          t.appendChild(el('div', 'stat-n', String(x[1])));
+          t.appendChild(el('div', 'who', x[0]));
+          stats.appendChild(t);
+        });
+      root.appendChild(stats);
+
+      var used = {};
+      root.appendChild(el('h2', 'qhead', 'Review queue'));
+      if (!r.queue.length) root.appendChild(el('p', 'note', 'Nothing is waiting for review.'));
+      r.queue.forEach(function (s) {
+        if (s.claim) used[s.claim.id] = true;
+        root.appendChild(reviewCard(s));
       });
+
+      var loose = claims.filter(function (cl) { return !used[cl.id]; });
+      if (loose.length) {
+        root.appendChild(el('h2', 'qhead', 'Other authorship claims'));
+        loose.forEach(function (cl) { root.appendChild(claimCard(cl)); });
+      }
+
+      if (r.recent.length) {
+        var box = el('div', 'box pad');
+        box.appendChild(el('h2', null, 'Recently decided'));
+        var t = el('table');
+        var th = el('thead'); var hr = el('tr');
+        ['Skill', 'Submitter', 'Result', 'Date'].forEach(function (h) { hr.appendChild(el('th', null, h)); });
+        th.appendChild(hr); t.appendChild(th);
+        var tb = el('tbody');
+        r.recent.forEach(function (s) {
+          var tr = el('tr');
+          var td = el('td');
+          td.appendChild(s.pr_url ? link(s.name, s.pr_url, true) : el('span', null, s.name));
+          tr.appendChild(td);
+          tr.appendChild(el('td', null, '@' + s.github_login));
+          var st = el('td'); st.appendChild(el('span', 'badge st-' + s.state, STATE_TEXT[s.state] || s.state)); tr.appendChild(st);
+          tr.appendChild(el('td', null, day(s.updated_at)));
+          tb.appendChild(tr);
+        });
+        t.appendChild(tb); box.appendChild(t); root.appendChild(box);
+      }
     }, function (e) { root.textContent = ''; root.appendChild(el('p', 'note', e.message)); });
+  }
+
+  var MERGE_TEXT = { clean: 'Checks passed, ready to merge', unstable: 'Some checks failed', blocked: 'Waiting for checks or approval', dirty: 'Has conflicts', behind: 'Behind main', unknown: 'Status not known yet' };
+
+  function reviewCard(s) {
+    var box = el('div', 'box pad');
+    var head = el('div', 'rhead');
+    head.appendChild(el('h2', null, s.name));
+    head.appendChild(el('span', 'badge st-' + s.state, STATE_TEXT[s.state] || s.state));
+    head.appendChild(el('span', 'tag type', KIND_TEXT[s.kind] || s.kind));
+    box.appendChild(head);
+
+    var dl = el('dl');
+    row(dl, 'Skill ID', s.skill_id);
+    var sb = el('dd');
+    sb.appendChild(link('@' + s.github_login, 'https://github.com/' + encodeURIComponent(s.github_login), true));
+    if (s.display_name) sb.appendChild(document.createTextNode(' (' + s.display_name + ')'));
+    dl.appendChild(el('dt', null, 'Submitter')); dl.appendChild(sb);
+    var pp = el('dd');
+    var href = httpsOnly(s.paper_url);
+    pp.appendChild(href ? link(s.paper || s.paper_url, href, true) : el('span', null, s.paper));
+    dl.appendChild(el('dt', null, 'Paper')); dl.appendChild(pp);
+    row(dl, 'Authors', s.authors.join(', '));
+    row(dl, 'Venue', s.venue);
+    row(dl, 'Submitted', day(s.submitted_at));
+    if (s.pr) {
+      row(dl, 'Pull request', '#' + s.pr_number + ' · ' + (MERGE_TEXT[s.pr.mergeable_state] || s.pr.mergeable_state) +
+        ' · ' + s.pr.changed_files + ' files, +' + s.pr.additions + ' −' + s.pr.deletions);
+    }
+    if (s.review_note) row(dl, 'Your last note', s.review_note);
+    box.appendChild(dl);
+
+    if (s.claim) {
+      box.appendChild(el('h3', null, 'Authorship claim'));
+      box.appendChild(el('p', 'prewrap', s.claim.evidence));
+      box.appendChild(claimButtons(s.claim.id));
+    }
+
+    var note = el('textarea');
+    note.rows = 2;
+    note.maxLength = 2000;
+    note.placeholder = 'Note for the author (required to request changes or reject)';
+    note.setAttribute('aria-label', 'Note for the author');
+    var act = el('div', 'actions');
+    if (s.pr_url) {
+      var files = link('Review and merge on GitHub', s.pr ? s.pr.files_url : s.pr_url, true);
+      files.className = 'btn';
+      act.appendChild(files);
+    }
+    function decide(decision) {
+      if (!note.value.trim()) { toast('Write a note for the author first.'); return note.focus(); }
+      if (decision === 'reject' && !confirm('Reject "' + s.name + '" and close its pull request?')) return;
+      api('POST', '/review/submissions/' + s.id, { decision: decision, note: note.value })
+        .then(function () { toast(decision === 'reject' ? 'Rejected.' : 'Changes requested.'); renderReview(); }, function (e) { toast(e.message); });
+    }
+    act.appendChild(btn('Request changes', 'ghost', function () { decide('request_changes'); }));
+    act.appendChild(btn('Reject', 'danger', function () { decide('reject'); }));
+    box.appendChild(el('h3', null, 'Decision'));
+    box.appendChild(note);
+    box.appendChild(act);
+    return box;
+  }
+
+  function claimButtons(id) {
+    var reason = el('input');
+    reason.type = 'text';
+    reason.maxLength = 1000;
+    reason.placeholder = 'Reason (shown to the author)';
+    reason.setAttribute('aria-label', 'Reason');
+    var wrap = el('div', 'actions');
+    function decide(decision) {
+      api('POST', '/review/claims/' + id, { decision: decision, reason: reason.value })
+        .then(function () { toast('Claim ' + (decision === 'approve' ? 'approved' : 'rejected') + '.'); renderReview(); }, function (e) { toast(e.message); });
+    }
+    wrap.appendChild(reason);
+    wrap.appendChild(btn('Confirm author', null, function () { decide('approve'); }));
+    wrap.appendChild(btn('Not an author', 'ghost', function () { decide('reject'); }));
+    return wrap;
+  }
+
+  function claimCard(c) {
+    var box = el('div', 'box pad');
+    box.appendChild(el('h2', null, (c.display_name || c.github_login) + ' → ' + c.skill_id));
+    var dl = el('dl');
+    var gh = el('dd');
+    gh.appendChild(link('@' + c.github_login, 'https://github.com/' + encodeURIComponent(c.github_login), true));
+    dl.appendChild(el('dt', null, 'GitHub')); dl.appendChild(gh);
+    var pp = el('dd');
+    var href = httpsOnly(c.paper_url);
+    pp.appendChild(href ? link(c.paper || c.paper_url, href, true) : el('span', null, c.paper || ''));
+    dl.appendChild(el('dt', null, 'Paper')); dl.appendChild(pp);
+    row(dl, 'Paper authors', (c.authors || []).join(', '));
+    row(dl, 'Filed', day(c.created_at));
+    box.appendChild(dl);
+    box.appendChild(el('h3', null, 'Evidence'));
+    box.appendChild(el('p', 'prewrap', c.evidence || ''));
+    box.appendChild(claimButtons(c.id));
+    return box;
   }
 
   // ------------------------------------------------------------------ Account

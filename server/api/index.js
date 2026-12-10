@@ -5,7 +5,10 @@ import { db, logEvent, rateLimit } from '../lib/db.js';
 import {
   githubStart, githubCallback, exchange, requireUser, requireMaintainer, logout, publicUser, isMaintainer,
 } from '../lib/auth.js';
-import { readSkill, repoHasTests, commitAndOpenPr, verifyWebhook, skillsPath, fetchPublicSkill, checkApp } from '../lib/github.js';
+import {
+  readSkill, repoHasTests, commitAndOpenPr, verifyWebhook, skillsPath, fetchPublicSkill, checkApp,
+  pullRequestInfo, commentOnPullRequest, closePullRequest,
+} from '../lib/github.js';
 import { validateSubmission, hasTests, SKILL_ID } from '../lib/validate.js';
 
 const MAX_LIBRARY = 500;
@@ -431,6 +434,71 @@ async function decideClaim(req, id, body) {
   return { id, state };
 }
 
+// Everything waiting for review, newest activity last, with live pull request status and any pending claim.
+async function listReviewSubmissions(req) {
+  await requireMaintainer(req);
+  const d = await db();
+  const subs = d.collection('submissions');
+  const queue = await subs.find({ state: { $in: ['submitted', 'changes_requested'] } }).sort({ submitted_at: 1 }).limit(50).toArray();
+  const recent = await subs.find({ state: { $in: ['merged', 'closed', 'rejected'] } }).sort({ updated_at: -1 }).limit(10).toArray();
+  const counts = Object.fromEntries((await subs.aggregate([
+    { $match: { state: { $ne: 'draft' } } },
+    { $group: { _id: '$state', n: { $sum: 1 } } },
+  ]).toArray()).map((x) => [x._id, x.n]));
+
+  const all = queue.concat(recent);
+  const users = await d.collection('users').find({ _id: { $in: all.map((s) => s.user_id) } })
+    .project({ github_login: 1, display_name: 1 }).toArray();
+  const byId = new Map(users.map((u) => [String(u._id), u]));
+  const claims = await d.collection('claims').find({ state: 'pending', user_id: { $in: queue.map((s) => s.user_id) } }).toArray();
+  const prs = await Promise.all(queue.map((s) => (s.pr_number ? pullRequestInfo(s.pr_number).catch(() => null) : null)));
+
+  const row = (s, i) => {
+    const u = byId.get(String(s.user_id)) || {};
+    const m = s.meta || {};
+    const c = i == null ? null : claims.find((x) => x.user_id.equals(s.user_id) && x.skill_id === s.skill_id);
+    return {
+      id: String(s._id), kind: s.kind, state: s.state, skill_id: s.skill_id,
+      name: m.name || s.skill_id, paper: m.paper || '', paper_url: m.url || '', authors: m.authors || [], venue: m.venue || '',
+      github_login: u.github_login || '', display_name: u.display_name || '',
+      pr_number: s.pr_number || null, pr_url: s.pr_url || '', review_note: s.review_note || '',
+      submitted_at: s.submitted_at || null, updated_at: s.updated_at || null,
+      pr: i == null ? null : prs[i],
+      claim: c ? { id: String(c._id), evidence: c.evidence || '' } : null,
+    };
+  };
+  return { counts, queue: queue.map((s, i) => row(s, i)), recent: recent.map((s) => row(s, null)) };
+}
+
+// Request changes or reject. Approving is merging the pull request on GitHub, which the API never does.
+async function decideSubmission(req, id, body) {
+  const m = await requireMaintainer(req);
+  const decision = body.decision;
+  if (!['request_changes', 'reject'].includes(decision)) throw new HttpError(422, 'decision must be request_changes or reject.');
+  const note = str(body.note, 2000).trim();
+  if (!note) throw new HttpError(422, 'Write a note for the author.');
+  const d = await db();
+  const s = await d.collection('submissions').findOne({ _id: oid(id) });
+  if (!s) throw new HttpError(404, 'Not found.');
+  if (!['submitted', 'changes_requested'].includes(s.state)) throw new HttpError(409, 'This submission is not waiting for review.');
+
+  if (s.pr_number) {
+    const head = decision === 'reject' ? 'Rejected by a maintainer' : 'Changes requested by a maintainer';
+    await commentOnPullRequest(s.pr_number, `**${head}** (@${m.github_login})\n\n${note}`);
+    if (decision === 'reject') await closePullRequest(s.pr_number);
+  }
+  const state = decision === 'reject' ? 'rejected' : 'changes_requested';
+  await d.collection('submissions').updateOne({ _id: s._id }, { $set: { state, review_note: note, reviewed_by: m.github_login, updated_at: new Date() } });
+  if (decision === 'reject') {
+    await d.collection('claims').updateMany(
+      { user_id: s.user_id, skill_id: s.skill_id, state: 'pending' },
+      { $set: { state: 'rejected', reviewed_by: m.github_login, reviewed_at: new Date(), reason: note } },
+    );
+  }
+  await logEvent(m._id, `submission.${decision}`, `${s.skill_id}#${s.pr_number || ''}`);
+  return { id, state };
+}
+
 // ---------------------------------------------------------------- GitHub webhook
 
 async function webhook(req, raw) {
@@ -447,7 +515,7 @@ async function webhook(req, raw) {
   if (!set) return { ignored: true };
   const d = await db();
   await d.collection('submissions').updateMany(
-    { pr_number: pr.number, state: { $nin: ['merged'] } },
+    { pr_number: pr.number, state: { $nin: set.state === 'closed' ? ['merged', 'rejected'] : ['merged'] } },
     { $set: { ...set, updated_at: new Date() } },
   );
   return { ok: true };
@@ -477,6 +545,8 @@ const routes = [
   ['POST', /^\/submissions\/([0-9a-f]{24})\/submit$/, (c, m) => submitSubmission(c.req, m[1])],
   ['GET', /^\/review\/claims$/, (c) => listClaims(c.req)],
   ['POST', /^\/review\/claims\/([0-9a-f]{24})$/, (c, m) => decideClaim(c.req, m[1], c.body)],
+  ['GET', /^\/review\/submissions$/, (c) => listReviewSubmissions(c.req)],
+  ['POST', /^\/review\/submissions\/([0-9a-f]{24})$/, (c, m) => decideSubmission(c.req, m[1], c.body)],
   ['POST', /^\/webhooks\/github$/, (c) => webhook(c.req, c.rawBody), { webhook: true }],
   ['GET', /^\/health$/, async () => ({ ok: true })],
   ['GET', /^\/health\/github$/, () => checkApp()],

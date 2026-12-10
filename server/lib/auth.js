@@ -7,6 +7,8 @@ const SESSION_DAYS = 30;
 export const newToken = () => crypto.randomBytes(32).toString('base64url');
 export const hash = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
+// MAINTAINERS is a comma-separated list. Numeric entries match the GitHub user ID, which never changes;
+// other entries match the login, which can be renamed and later taken by someone else. Prefer IDs.
 function maintainers() {
   return (process.env.MAINTAINERS || '')
     .split(',')
@@ -15,7 +17,9 @@ function maintainers() {
 }
 
 export function isMaintainer(user) {
-  return maintainers().includes(String(user.github_login).toLowerCase());
+  if (!user) return false;
+  const list = maintainers();
+  return list.includes(String(user.github_id)) || list.includes(String(user.github_login).toLowerCase());
 }
 
 export function publicUser(u) {

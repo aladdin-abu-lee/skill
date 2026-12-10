@@ -81,8 +81,8 @@ To check skills locally: `node scripts/build-index.mjs` writes `skills.json` at 
 
 ## Notes
 
-- **Maintainers** are the GitHub logins in `MAINTAINERS`. They see the Review tab.
-- **Branch protection** (recommended): in **Settings → Branches**, require the **Site / build** check before merging, so an invalid skill cannot reach `main`.
+- **Maintainers** are the GitHub user IDs (or logins) in `MAINTAINERS`. Only they see the Dashboard tab. From it they request changes or reject; approving means merging the pull request on GitHub. The API never merges.
+- **Branch protection** (required): in **Settings → Rules → Rulesets**, add a branch ruleset for `main` that requires a pull request, requires the **build** status check, and blocks force pushes and deletion. Leave the bypass list empty except for the repository admin, and never add the GitHub App. Then no submission and no API bug can publish a skill without the owner merging it.
 - **Pull requests** are written to `GITHUB_REPO` under `SKILLS_PATH/<skill-id>/`, on branches named `site/<skill-id>/<submission-id>`.
 - **Free-tier limits.** Atlas M0 pauses a cluster after a long period with no activity. Resume it from the Atlas dashboard. Vercel Hobby is for non-commercial use, which fits an academic project.
 - **Local development**: `npm install`, then `npx vercel dev` with a `.env` file. Use a second GitHub App whose URLs point at `http://localhost:3000`, and set `SITE_URL` to the local site address.

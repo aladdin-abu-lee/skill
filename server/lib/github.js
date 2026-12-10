@@ -106,7 +106,14 @@ export async function readSkill(skillId) {
 
 // Commit `files` on top of the base branch to `branch` (force-updated), then open a pull request
 // if `prNumber` is not given or that pull request is closed.
+// The app only ever writes to site/* branches. Branch protection on main is the real guard;
+// this stops a bug or a crafted skill ID from reaching any other branch.
 export async function commitAndOpenPr({ branch, files, message, title, body, prNumber }) {
+  if (!/^site\/[a-z0-9-]+\/[0-9a-f]{24}$/.test(branch) || branch === baseBranch())
+    throw new HttpError(500, 'Refusing to write outside a site/ branch.');
+  const prefix = skillsPath() + '/';
+  if (files.some((f) => !f.path.startsWith(prefix) || f.path.includes('..')))
+    throw new HttpError(500, 'Refusing to write outside the skills folder.');
   const ref = await gh(`/repos/${repo()}/git/ref/heads/${baseBranch()}`);
   if (ref.status !== 200) throw new HttpError(502, 'Could not read the base branch.');
   const baseSha = ref.data.object.sha;
@@ -154,6 +161,32 @@ export async function commitAndOpenPr({ branch, files, message, title, body, prN
   });
   if (pr.status !== 201) throw new HttpError(502, 'Could not open the pull request.');
   return { number: pr.data.number, url: pr.data.html_url };
+}
+
+// ---------------------------------------------------------------- maintainer dashboard
+// The app reads, comments, and closes. It never merges: merging happens on GitHub under the maintainer's own login.
+
+// Returns null when the pull request cannot be read.
+export async function pullRequestInfo(number) {
+  const r = await gh(`/repos/${repo()}/pulls/${number}`);
+  if (r.status !== 200 || !r.data) return null;
+  const p = r.data;
+  return {
+    state: p.merged ? 'merged' : p.state,
+    mergeable_state: p.mergeable_state || 'unknown',
+    changed_files: p.changed_files, additions: p.additions, deletions: p.deletions,
+    files_url: `${p.html_url}/files`,
+  };
+}
+
+export async function commentOnPullRequest(number, body) {
+  const r = await gh(`/repos/${repo()}/issues/${number}/comments`, { method: 'POST', body: { body } });
+  if (r.status !== 201) throw new HttpError(502, 'Could not comment on the pull request.');
+}
+
+export async function closePullRequest(number) {
+  const r = await gh(`/repos/${repo()}/pulls/${number}`, { method: 'PATCH', body: { state: 'closed' } });
+  if (r.status !== 200) throw new HttpError(502, 'Could not close the pull request.');
 }
 
 // ---------------------------------------------------------------- import from a public repository

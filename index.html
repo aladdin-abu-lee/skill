@@ -146,6 +146,14 @@ main>section.guide.on{display:grid;gap:16px}
 .guide table{font-size:14px}
 .tips{margin:4px 0 0;padding-left:18px!important;max-width:72ch;color:#3a3f48;font-size:14px;line-height:1.55}
 .tips li{margin:4px 0!important}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{padding:10px 14px}
+.stat-n{font-size:24px;font-weight:700;line-height:1.2}
+.stat .who{margin:0}
+.qhead{margin:4px 0 -4px;font-size:16px}
+.rhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.rhead h2{margin:0}
+#reviewBody .actions input[type=text]{flex:1 1 220px;width:auto}
 @media (max-width:700px){.body,.cols,.grid2{grid-template-columns:1fr}details.skill>summary{grid-template-columns:1fr}.badges{justify-content:flex-start}}
 </style>
 </head>
@@ -160,7 +168,7 @@ main>section.guide.on{display:grid;gap:16px}
       <a href="#mine">My skills</a>
       <a href="#guidelines">Guidelines</a>
       <a href="#how">Keywords and search</a>
-      <a href="#review" id="tabReview" hidden>Review</a>
+      <a href="#review" id="tabReview" hidden>Dashboard</a>
     </nav>
   </div>
   <p class="banner" id="apiDown" hidden>Account features are unavailable right now. Browsing, search, and download still work.</p>

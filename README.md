@@ -14,7 +14,7 @@ A **skill** is a small folder of instructions and reference material that a lang
 - **Anyone can browse, search, filter, and download** without an account. Search is plain keyword matching that runs entirely in the browser.
 - **A saved library.** Anyone can save skills on their device. Signing in with GitHub keeps the library across devices, with private notes and flags such as "Updated since you saved it".
 - **An author dashboard ("My skills").** Authors draft a skill in a form, submit it, and the site opens a GitHub pull request on their behalf. They can also request the verified badge.
-- **A maintainer review queue.** Maintainers confirm authorship claims on the site, then review and merge pull requests in GitHub as usual.
+- **A maintainer dashboard.** Visible only to maintainers: counts, the review queue with live pull request status, and authorship claims. Maintainers request changes or reject there. Approving is merging the pull request on GitHub, which the site cannot do.
 
 The GitHub repository is the single source of truth for published skills. Nothing is published without a merged pull request.
 
@@ -83,7 +83,7 @@ Authors who prefer GitHub can open a pull request by hand; the same validator ru
 
 ### Verification
 
-The "Verified by authors" badge reflects only the `verified` block in `meta.json` on `main`. To get it, an author requests verification, records the models, conditions, and tests, and, if not already confirmed, gives evidence of authorship (ORCID iD, institutional email, or profile page). A maintainer approves the claim in the Review tab and merges the pull request. If someone not confirmed as an author later changes SKILL.md, the API removes the badge in that pull request.
+The "Verified by authors" badge reflects only the `verified` block in `meta.json` on `main`. To get it, an author requests verification, records the models, conditions, and tests, and, if not already confirmed, gives evidence of authorship (ORCID iD, institutional email, or profile page). A maintainer approves the claim in the Dashboard tab and merges the pull request. If someone not confirmed as an author later changes SKILL.md, the API removes the badge in that pull request.
 
 ## Repository layout
 
