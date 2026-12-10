@@ -7,13 +7,25 @@ const repo = () => process.env.GITHUB_REPO;
 const baseBranch = () => process.env.GITHUB_BRANCH || 'main';
 export const skillsPath = () => (process.env.SKILLS_PATH || 'skills').replace(/\/+$/, '');
 
+// Accepts the .pem pasted as is, with "\n" escapes, or wrapped in quotes copied from .env.example.
+function privateKey() {
+  let k = String(process.env.GITHUB_APP_PRIVATE_KEY || '').trim();
+  if (/^(["']).*\1$/s.test(k)) k = k.slice(1, -1);
+  return k.replace(/\\n/g, '\n').replace(/\r\n/g, '\n');
+}
+
 function appJwt() {
-  const key = String(process.env.GITHUB_APP_PRIVATE_KEY || '').replace(/\\n/g, '\n');
   const now = Math.floor(Date.now() / 1000);
   const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const head = enc({ alg: 'RS256', typ: 'JWT' });
   const body = enc({ iat: now - 60, exp: now + 540, iss: process.env.GITHUB_APP_ID });
-  const sig = crypto.createSign('RSA-SHA256').update(`${head}.${body}`).sign(key, 'base64url');
+  let sig;
+  try {
+    sig = crypto.createSign('RSA-SHA256').update(`${head}.${body}`).sign(privateKey(), 'base64url');
+  } catch (e) {
+    console.error('GITHUB_APP_PRIVATE_KEY:', e.message);
+    throw new HttpError(500, 'The server cannot read its GitHub App private key (GITHUB_APP_PRIVATE_KEY in Vercel).');
+  }
   return `${head}.${body}.${sig}`;
 }
 
@@ -28,6 +40,9 @@ async function call(path, { method = 'GET', body, token } = {}) {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
+  }).catch((e) => {
+    console.error('GitHub API', path, e);
+    throw new HttpError(502, 'Could not reach GitHub. Please try again.');
   });
   const data = r.status === 204 ? null : await r.json().catch(() => null);
   return { status: r.status, data };
@@ -38,11 +53,23 @@ async function installationToken() {
   if (cached.token && cached.expires - Date.now() > 5 * 60 * 1000) return cached.token;
   const jwt = appJwt();
   const inst = await call(`/repos/${repo()}/installation`, { token: jwt });
-  if (inst.status !== 200) throw new HttpError(502, 'The GitHub App is not installed on the skills repository.');
+  if (inst.status === 401) throw new HttpError(502, 'GitHub rejected the app credentials. Check GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY in Vercel.');
+  if (inst.status !== 200) throw new HttpError(502, `The GitHub App is not installed on ${repo()}.`);
   const t = await call(`/app/installations/${inst.data.id}/access_tokens`, { method: 'POST', token: jwt });
   if (t.status !== 201) throw new HttpError(502, 'Could not get a GitHub App token.');
   cached = { token: t.data.token, expires: Date.parse(t.data.expires_at) };
   return cached.token;
+}
+
+// For GET /health/github: reports whether the app can act on the skills repository. Never returns secrets.
+export async function checkApp() {
+  if (!process.env.GITHUB_APP_ID) return { ok: false, error: 'GITHUB_APP_ID is not set.' };
+  try {
+    await installationToken();
+    return { ok: true, repo: repo() };
+  } catch (e) {
+    return { ok: false, error: e instanceof HttpError ? e.message : 'Unexpected error.' };
+  }
 }
 
 // Without GitHub App settings (local development), read-only calls go out unauthenticated.
@@ -143,7 +170,12 @@ export function parseRepoUrl(input) {
     return null;
   }
   if (u.protocol !== 'https:' || !/^(www\.)?github\.com$/.test(u.hostname)) return null;
-  const parts = u.pathname.replace(/\.git$/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  let parts;
+  try {
+    parts = u.pathname.replace(/\.git$/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  } catch {
+    return null;
+  }
   if (parts.length < 2 || !/^[A-Za-z0-9_.-]+$/.test(parts[0]) || !/^[A-Za-z0-9_.-]+$/.test(parts[1])) return null;
   if (parts.length > 2 && parts[2] !== 'tree' && parts[2] !== 'blob') return null;
   return { owner: parts[0], name: parts[1], rest: parts.slice(3) };
@@ -203,8 +235,9 @@ export async function fetchPublicSkill(input) {
   }
 
   const raw = async (path) => {
-    const r = await fetch(`https://raw.githubusercontent.com/${full}/${sha}/${path.split('/').map(encodeURIComponent).join('/')}`);
-    if (!r.ok) throw new HttpError(502, `Could not download ${path}.`);
+    const r = await fetch(`https://raw.githubusercontent.com/${full}/${sha}/${path.split('/').map(encodeURIComponent).join('/')}`)
+      .catch(() => null);
+    if (!r || !r.ok) throw new HttpError(502, `Could not download ${path}.`);
     return Buffer.from(await r.arrayBuffer());
   };
   const got = await Promise.all(take.map(async ({ rel, b }) => ({ rel, buf: await raw(b.path) })));

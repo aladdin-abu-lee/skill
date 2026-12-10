@@ -5,7 +5,7 @@ import { db, logEvent, rateLimit } from '../lib/db.js';
 import {
   githubStart, githubCallback, exchange, requireUser, requireMaintainer, logout, publicUser, isMaintainer,
 } from '../lib/auth.js';
-import { readSkill, repoHasTests, commitAndOpenPr, verifyWebhook, skillsPath, fetchPublicSkill } from '../lib/github.js';
+import { readSkill, repoHasTests, commitAndOpenPr, verifyWebhook, skillsPath, fetchPublicSkill, checkApp } from '../lib/github.js';
 import { validateSubmission, hasTests, SKILL_ID } from '../lib/validate.js';
 
 const MAX_LIBRARY = 500;
@@ -479,6 +479,7 @@ const routes = [
   ['POST', /^\/review\/claims\/([0-9a-f]{24})$/, (c, m) => decideClaim(c.req, m[1], c.body)],
   ['POST', /^\/webhooks\/github$/, (c) => webhook(c.req, c.rawBody), { webhook: true }],
   ['GET', /^\/health$/, async () => ({ ok: true })],
+  ['GET', /^\/health\/github$/, () => checkApp()],
 ];
 
 export default async function handler(req, res) {

@@ -40,7 +40,7 @@ GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App*
 | Repository permissions | **Contents: Read and write**, **Pull requests: Read and write** (Metadata: Read is added automatically) |
 | Account permissions | None |
 | Subscribe to events | **Pull request**, **Pull request review** |
-| Where can this app be installed | Only on this account |
+| Where can this app be installed | **Any account**. A private app ("Only on this account") shows other people a 404 page when they try to sign in. Others installing it changes nothing, because the API only uses the installation on `GITHUB_REPO` |
 
 After creating it:
 
@@ -53,7 +53,7 @@ After creating it:
 
 In Vercel → Project → **Settings → Environment Variables**, add every variable in `.env.example` with real values. Then **Redeploy**.
 
-Check that `<API_URL>/health` returns `{"ok":true}`.
+Check that `<API_URL>/health` returns `{"ok":true}`, and that `<API_URL>/health/github` returns `{"ok":true,...}`. If the second one fails, its `error` says which GitHub App setting is wrong.
 
 ### 5. Connect the site
 
